@@ -9,7 +9,7 @@
   <script src="vendor/tailwind.js"></script>
   <link href="vendor/fonts.css" rel="stylesheet">
   <style>
-    :root { --font-manrope: 'Manrope', sans-serif; }
+    :root { --font-manrope: 'Manrope', sans-serif; color-scheme: dark; }
     body { font-family: var(--font-manrope); }
 
     .blob { position: fixed; filter: blur(80px); z-index: -1; opacity: 0.5; pointer-events: none;
@@ -24,9 +24,17 @@
       backdrop-filter: blur(12px);
       box-shadow: 4px 4px 10px rgba(0,0,0,0.2), inset 1px 1px 1px rgba(255,255,255,0.08);
     }
-    .fld { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; }
-    .fld:focus { outline: none; border-color: rgba(245,158,11,0.6); background: rgba(255,255,255,0.07); }
+    .fld { background: #15223b; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; }
+    .fld:focus { outline: none; border-color: rgba(245,158,11,0.6); background: #1b2a47; }
     .fld::placeholder { color: #64748b; }
+    /* Evita que el autocompletado del navegador pinte el campo de blanco */
+    input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+      -webkit-text-fill-color: #e2e8f0;
+      -webkit-box-shadow: 0 0 0 1000px #15223b inset;
+      caret-color: #e2e8f0;
+      transition: background-color 9999s ease-in-out 0s;
+    }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { opacity: .4; }
     .ro { background: rgba(255,255,255,0.03); color: #94a3b8; }
     .btn-amber { background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.35); color: #fcd34d; }
     .btn-amber:hover { background: rgba(245,158,11,0.28); }
@@ -66,7 +74,7 @@
     <section class="glass rounded-2xl p-4 mb-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
       <label class="flex flex-col gap-1 col-span-2 sm:col-span-1">
         <span class="text-[11px] uppercase tracking-wide text-slate-400">Semana</span>
-        <input id="hSemana" type="number" class="fld rounded-lg px-3 py-2 text-sm" value="48" min="1" max="53">
+        <input id="hSemana" inputmode="numeric" class="fld rounded-lg px-3 py-2 text-sm" value="48">
       </label>
       <label class="flex flex-col gap-1 col-span-2 sm:col-span-3">
         <span class="text-[11px] uppercase tracking-wide text-slate-400">Técnico agrícola</span>
@@ -115,7 +123,7 @@
         <!-- Cant act (H) -->
         <label class="flex flex-col gap-1">
           <span class="text-[11px] uppercase tracking-wide text-slate-400">Cant. Act <span class="text-amber-400">*</span></span>
-          <input id="fCantAct" type="number" step="any" class="fld rounded-lg px-3 py-2 text-sm" placeholder="0">
+          <input id="fCantAct" inputmode="decimal" class="fld rounded-lg px-3 py-2 text-sm" placeholder="0">
         </label>
 
         <!-- Recurso (I) -->
@@ -133,7 +141,7 @@
         <!-- Cant rec (L) -->
         <label class="flex flex-col gap-1">
           <span class="text-[11px] uppercase tracking-wide text-slate-400">Cantidad Recurso <span class="text-amber-400">*</span></span>
-          <input id="fCantRec" type="number" step="any" class="fld rounded-lg px-3 py-2 text-sm" placeholder="0">
+          <input id="fCantRec" inputmode="decimal" class="fld rounded-lg px-3 py-2 text-sm" placeholder="0">
         </label>
 
         <!-- Contratista (M) -->
@@ -208,6 +216,9 @@
     const $ = s => document.querySelector(s);
     const LS_KEY = 'ordenes_prog_anexa_v1';
     const SUERTES = {}, ACTS = {}, RECS = {}, CONTR = {}; // CONTR[recurso] = [{prov,contrato,tarifa}]
+    const RECETAS = {};      // RECETAS[actividad] = [{rec,desc,cant,und,tipo,pred}]
+    let ALL_REC_KEYS = [], ALL_REC_LABELS = {}; // universo completo (fallback R&M + servicios)
+    let CUR_RECETA = {};     // rec -> entrada de receta de la actividad seleccionada
     let ROWS = [];
 
     const fmt = n => '$' + Math.round(n||0).toLocaleString('es-CO');
@@ -215,11 +226,11 @@
     // info de recurso: material (R&M, con precio propio) o servicio (solo contrato)
     function recInfo(code){
       code=(code||'').trim();
-      const m=RECS[code], ct=(CONTR[code]||[])[0];
-      if(!m && !ct) return null;
+      const rr=CUR_RECETA[code], m=RECS[code], ct=(CONTR[code]||[])[0];
+      if(!m && !ct && !rr) return null;
       return {
-        nombre: m? m.nombre : (ct? ct.descr : ''),
-        um:     m? m.um     : (ct? ct.unidad : ''),
+        nombre: rr? rr.desc : (m? m.nombre : (ct? ct.descr : '')),
+        um:     rr&&rr.und? rr.und : (m? m.um : (ct? ct.unidad : '')),
         propioTarifa: m? m.tarifa : 0,
         hasPropio: !!m
       };
@@ -235,9 +246,9 @@
 
     async function init(){
       try{
-        const [m,a,rc,co] = await Promise.all([
+        const [m,a,rc,co,re] = await Promise.all([
           loadCSV('maestro.csv'), loadCSV('actividades.csv'),
-          loadCSV('recursos.csv'), loadCSV('contratos.csv')
+          loadCSV('recursos.csv'), loadCSV('contratos.csv'), loadCSV('recetas.csv')
         ]);
         // maestro: SUERTE0 AREA3 EDAD4 TECNICO18 EMPRESA20
         const tecs = new Set();
@@ -254,18 +265,24 @@
           (CONTR[rec]=CONTR[rec]||[]).push({ prov:(c[2]||'').trim(), contrato:(c[1]||'').trim(), tarifa:num(c[7]), descr:(c[5]||'').trim(), unidad:(c[6]||'').trim() });
         });
 
-        // recursos = unión R&M (propio) + recursos de contrato (servicios)
+        // recetas: ACTIVIDAD0 RECURSO1 DESCRIPCION2 CANTIDAD3 UND4 TIPO5 PREDET6
+        re.slice(1).forEach(c=>{
+          const act=(c[0]||'').trim(), rec=(c[1]||'').trim(); if(!act||!rec) return;
+          (RECETAS[act]=RECETAS[act]||[]).push({ rec, desc:(c[2]||'').trim(), cant:(c[3]||'').trim(), und:(c[4]||'').trim(), tipo:(c[5]||'').trim(), pred:(c[6]||'').trim()==='X' });
+        });
+
+        // universo de recursos = unión R&M (propio) + recursos de contrato (servicios)
         const recKeys = new Set(Object.keys(RECS));
         Object.keys(CONTR).forEach(k=>recKeys.add(k));
-        const recLabels = {};
-        [...recKeys].forEach(k=>{ const r=recInfo(k); recLabels[k]={nombre:r.nombre}; });
+        ALL_REC_KEYS = [...recKeys].sort();
+        ALL_REC_KEYS.forEach(k=>{ const r=recInfo(k); ALL_REC_LABELS[k]={nombre:r?r.nombre:''}; });
 
         fillDatalist('dlSuertes', Object.keys(SUERTES).sort());
         fillDatalist('dlActividades', Object.keys(ACTS).sort((x,y)=>x-y||x.localeCompare(y)).map(k=>`${k}`), ACTS, 'descr');
-        fillDatalist('dlRecursos', [...recKeys].sort(), recLabels, 'nombre');
+        fillDatalist('dlRecursos', ALL_REC_KEYS, ALL_REC_LABELS, 'nombre');
         fillDatalist('dlTecnicos', [...tecs].sort());
 
-        $('#loadState').textContent = `${Object.keys(SUERTES).length} suertes · ${Object.keys(ACTS).length} act · ${Object.keys(RECS).length} rec`;
+        $('#loadState').textContent = `${Object.keys(SUERTES).length} suertes · ${Object.keys(ACTS).length} act · ${Object.keys(RECETAS).length} recetas`;
         $('#loadState').classList.replace('text-slate-500','text-emerald-400');
         restore();
       }catch(e){
@@ -292,18 +309,42 @@
       // autocompletar técnico si está vacío
       if(s && s.tecnico && !$('#hTecnico').value) $('#hTecnico').value = s.tecnico;
     }
+    let CUR_ACT = null;
     function onActividad(){
-      const a = ACTS[$('#fActividad').value.trim()];
+      const code = $('#fActividad').value.trim();
+      const a = ACTS[code];
       $('#fUmAct').value = a? (a.um||'') : '';
-      $('#chipActividad').textContent = a? a.descr : ($('#fActividad').value?'Actividad no encontrada':'');
       $('#chipActividad').className = 'text-[11px] ' + (a?'text-slate-400':'text-rose-400');
+      applyReceta(code, a);
+    }
+    function applyReceta(code, a){
+      if(code===CUR_ACT) return;    // sin cambios de actividad, no reconstruir
+      CUR_ACT = code;
+      const lista = RECETAS[code];
+      CUR_RECETA = {};
+      const dl = $('#dlRecursos');
+      if(lista && lista.length){
+        const ord = [...lista].sort((x,y)=>(y.pred?1:0)-(x.pred?1:0));
+        ord.forEach(e=>CUR_RECETA[e.rec]=e);
+        dl.innerHTML = ord.map(e=>`<option value="${e.rec}">${e.rec} — ${e.desc}${e.pred?'  ✓ predet':''}</option>`).join('');
+        $('#fRecurso').placeholder = 'Recurso de la receta…';
+        $('#chipActividad').textContent = (a?a.descr:'') + `  ·  ${lista.length} recursos en receta`;
+      } else {
+        dl.innerHTML = ALL_REC_KEYS.map(k=>`<option value="${k}">${k} — ${(ALL_REC_LABELS[k]||{}).nombre||''}</option>`).join('');
+        $('#fRecurso').placeholder = 'Ej. 12001507';
+        $('#chipActividad').textContent = a? (a.descr + (code?'  ·  sin receta (todo R&M)':'')) : ($('#fActividad').value?'Actividad no encontrada':'');
+      }
+      if($('#fRecurso').value){ $('#fRecurso').value=''; onRecurso(); }
     }
     function onRecurso(){
       const code = $('#fRecurso').value.trim();
       const r = recInfo(code);
+      const rr = CUR_RECETA[code];
       $('#fUmRec').value = r? (r.um||'') : '';
-      $('#chipRecurso').textContent = r? r.nombre : ($('#fRecurso').value?'Recurso no encontrado':'');
-      $('#chipRecurso').className = 'text-[11px] ' + (r?'text-slate-400':'text-rose-400');
+      $('#chipRecurso').textContent = r? (r.nombre + (rr&&rr.pred?'  · predeterminado':'')) : ($('#fRecurso').value?'Recurso no encontrado':'');
+      $('#chipRecurso').className = 'text-[11px] ' + (r?(rr&&rr.pred?'text-emerald-400':'text-slate-400'):'text-rose-400');
+      // cantidad sugerida por la receta (editable)
+      if(rr && rr.cant && num(rr.cant)>0) $('#fCantRec').value = rr.cant;
       // poblar contratistas disponibles para este recurso
       const sel = $('#fContratista');
       const prev = sel.value;
@@ -381,6 +422,8 @@
       $('#fContratista').innerHTML='<option value="">PROPIO</option>';
       ['fUmAct','fUmRec','fCosto'].forEach(id=>$('#'+id).value='');
       ['chipActividad','chipRecurso','chipContrato'].forEach(id=>$('#'+id).textContent='');
+      CUR_ACT=null; CUR_RECETA={}; $('#fRecurso').placeholder='Ej. 12001507';
+      $('#dlRecursos').innerHTML = ALL_REC_KEYS.map(k=>`<option value="${k}">${k} — ${(ALL_REC_LABELS[k]||{}).nombre||''}</option>`).join('');
     }
     $('#btnClearForm').addEventListener('click', ()=>clearForm(false));
 

@@ -1,6 +1,6 @@
 // Version constant. MUST match index.html (APP_VERSION, visible "v..." text)
 // and maestro.html (CONFIG.version, #appVersion span). Bump all four on release.
-const CACHE_VERSION = 'v2.5.23'; // Nuevo modulo Generacion de Ordenes (ordenes.html) + catalogos actividades.csv y recursos.csv
+const CACHE_VERSION = 'v2.5.24'; // Ordenes: filtro de recursos por receta (recetas.csv) + fix fondo campos; boton oculto del inicio (modulo en pruebas)
 const CACHE_NAME = `riopaila-maestro-${CACHE_VERSION}`;
 // El sitio se sirve bajo /maestro-riopaila/ en GitHub Pages y bajo / en local, asi
 // que la base se deriva del scope del propio SW. Con '/' fijo, el precache pedia
@@ -19,6 +19,7 @@ const CRITICAL_URLS = [
   BASE + 'contratos_cupos.csv',
   BASE + 'actividades.csv',
   BASE + 'recursos.csv',
+  BASE + 'recetas.csv',
   BASE + 'manifest.json',
   BASE + 'service-worker.js',
   BASE + 'icon-192.png',
