@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es" class="dark">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="manifest.json">
+  <title>Boletas de Aplicación 591 – Operaciones Campo</title>
+  <script src="vendor/tailwind.js"></script>
+  <link href="vendor/fonts.css" rel="stylesheet">
+  <style>
+    :root { --font-manrope: 'Manrope', sans-serif; color-scheme: dark; }
+    body { font-family: var(--font-manrope); }
+    .blob { position: fixed; filter: blur(80px); z-index: -1; opacity: 0.5; pointer-events: none;
+      border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+    .blob-1 { top: -20%; left: -15%; width: 55vw; height: 55vh; background: radial-gradient(circle, #0f766e 0%, transparent 60%); }
+    .blob-2 { bottom: -20%; right: -15%; width: 55vw; height: 55vh; background: radial-gradient(circle, #0ea5e9 0%, transparent 60%); }
+    .blob-3 { top: 35%; left: 45%; width: 40vw; height: 40vh; background: radial-gradient(circle, #f59e0b 0%, transparent 60%); }
+    .glass {
+      background: linear-gradient(145deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(12px);
+      box-shadow: 4px 4px 10px rgba(0,0,0,0.2), inset 1px 1px 1px rgba(255,255,255,0.08);
+    }
+    .fld { background: #15223b; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; }
+    .fld:focus { outline: none; border-color: rgba(245,158,11,0.6); background: #1b2a47; }
+    .fld::placeholder { color: #64748b; }
+    input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+      -webkit-text-fill-color: #e2e8f0; -webkit-box-shadow: 0 0 0 1000px #15223b inset;
+      caret-color: #e2e8f0; transition: background-color 9999s ease-in-out 0s;
+    }
+    option { background:#0f172a; color:#e2e8f0; }
+    ::-webkit-scrollbar { height: 8px; width: 8px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+    .bar-track { background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  </style>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-[100dvh] w-full relative selection:bg-amber-500/30">
+  <div class="blob blob-1 mix-blend-screen"></div>
+  <div class="blob blob-2 mix-blend-screen"></div>
+  <div class="blob blob-3 mix-blend-screen"></div>
+
+  <header class="sticky top-0 z-20 backdrop-blur-md bg-slate-950/60 border-b border-white/10">
+    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center gap-3">
+      <a href="pruebas.html" class="glass w-10 h-10 rounded-xl flex items-center justify-center text-slate-300 hover:text-white shrink-0" aria-label="Volver">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </a>
+      <span class="w-10 h-10 flex items-center justify-center bg-amber-500/15 rounded-xl ring-1 ring-amber-400/20 text-amber-300 shrink-0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
+      </span>
+      <div class="mr-auto min-w-0">
+        <h1 class="text-white font-bold text-base leading-tight truncate">Boletas de Aplicación · 591</h1>
+        <p class="text-slate-400 text-xs leading-tight">Saldo de insumo por suerte · corte vigente</p>
+      </div>
+      <span id="loadState" class="text-xs text-slate-500 shrink-0 hidden sm:block">Cargando…</span>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-5 relative z-10">
+
+    <!-- Consulta -->
+    <section class="glass rounded-2xl p-4 mb-4">
+      <label class="flex flex-col gap-1">
+        <span class="text-[11px] uppercase tracking-wide text-slate-400">Suerte (Sec-Suerte)</span>
+        <input id="fSuerte" list="dlSuertes" class="fld rounded-xl px-4 py-3 text-lg font-semibold tracking-wide" placeholder="Ej. 3501-400" autocomplete="off" inputmode="text">
+        <datalist id="dlSuertes"></datalist>
+      </label>
+      <p id="chip" class="text-xs text-slate-500 mt-2"></p>
+    </section>
+
+    <!-- Resultado -->
+    <section id="res" class="hidden">
+      <!-- Veredicto -->
+      <div id="verdict" class="rounded-2xl p-4 mb-4 ring-1 flex items-start gap-3"></div>
+
+      <!-- Saldo -->
+      <section class="glass rounded-2xl p-4 mb-4">
+        <div class="flex items-end justify-between mb-2">
+          <span class="text-[11px] uppercase tracking-wide text-slate-400">Insumo retirado en el corte actual</span>
+          <span id="numCorte" class="text-[11px] text-slate-500"></span>
+        </div>
+        <div class="flex items-baseline gap-2 mb-2">
+          <span id="retirada" class="text-2xl font-bold text-white">—</span>
+          <span class="text-slate-400 text-sm">de</span>
+          <span id="neta" class="text-lg font-semibold text-slate-300">—</span>
+          <span class="text-slate-400 text-sm">ha netas</span>
+        </div>
+        <div class="bar-track h-3 mb-1"><div id="bar" class="h-3 rounded-full transition-all" style="width:0%"></div></div>
+        <div class="flex justify-between text-[11px] text-slate-500">
+          <span id="saldoTxt"></span>
+          <span id="ultCorte"></span>
+        </div>
+      </section>
+
+      <!-- Boletas del corte actual -->
+      <section class="glass rounded-2xl p-4 mb-4">
+        <h2 class="text-sm font-semibold text-white mb-2">Boletas de este corte <span id="cntActual" class="text-slate-400 font-normal"></span></h2>
+        <div id="listaActual"></div>
+      </section>
+
+      <!-- Historial (cortes anteriores) -->
+      <section id="histWrap" class="glass rounded-2xl p-4 mb-4 hidden">
+        <button id="histToggle" class="w-full flex items-center justify-between text-sm font-semibold text-slate-300 hover:text-white">
+          <span>Boletas de cortes anteriores <span id="cntHist" class="text-slate-500 font-normal"></span></span>
+          <svg id="histChev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div id="listaHist" class="hidden mt-3"></div>
+      </section>
+    </section>
+
+    <section id="empty" class="glass rounded-2xl p-8 text-center text-slate-500 text-sm">
+      Escribe una suerte para ver si ya tiene boleta de 591 en el corte actual y cuánto saldo le queda.
+    </section>
+
+    <p class="text-center text-[10px] text-slate-600 mt-4" id="footer">AMBIENTE DE PRUEBAS · datos del Excel de liquidación</p>
+  </main>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const MAE = {};     // SUERTE -> {area, edad, ult:Date|null, ncorte, tecnico, empresa}
+    const BOL = {};     // SUERTE -> [{fecha:Date, orden, boleta, area, kg, clase}]
+    const fmtHa = n => (Math.round(n*100)/100).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+    async function loadCSV(file){
+      const r = await fetch(file + '?v=' + Date.now());
+      if(!r.ok) throw new Error(file + ' ' + r.status);
+      let t = await r.text();
+      if(t.charCodeAt(0) === 0xFEFF) t = t.slice(1);
+      return t.split(/\r?\n/).filter(l=>l.length).map(l=>l.split(';'));
+    }
+    // fecha maestro: "d/MM/yyyy" o serial Excel; boletas: "yyyy-mm-dd"
+    function parseFecha(s){
+      if(!s) return null; s = s.trim(); if(!s || s==='0') return null;
+      if(/^\d{4}-\d{2}-\d{2}$/.test(s)){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+      if(/^\d+$/.test(s)){ const base=new Date(1899,11,30); base.setDate(base.getDate()+parseInt(s,10)); return base; }
+      const p = s.split('/'); if(p.length===3){ const d=+p[0], m=+p[1], y=+p[2]; if(y) return new Date(y,m-1,d); }
+      return null;
+    }
+    const num = v => { const x = parseFloat(String(v).replace(',','.')); return isFinite(x)?x:0; };
+    const fFecha = d => d ? d.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'}) : '—';
+
+    async function init(){
+      try{
+        const [m,b] = await Promise.all([loadCSV('maestro.csv'), loadCSV('boletas_591.csv')]);
+        // maestro: SUERTE0 AREA3 EDAD4 ULTCORTE9 NCORTE10 TECNICO18 EMPRESA20
+        m.slice(1).forEach(c=>{
+          if(!c[0]) return;
+          MAE[c[0].trim()] = { area:num(c[3]), edad:c[4]||'', ult:parseFecha(c[9]||''),
+            ncorte:(c[10]||'').trim(), tecnico:(c[18]||'').trim(), empresa:(c[20]||'').trim() };
+        });
+        // boletas_591: SUERTE0 FECHA1 ORDEN2 BOLETA3 AREA4 KG5 CLASE6
+        b.slice(1).forEach(c=>{
+          const s=(c[0]||'').trim(); if(!s) return;
+          (BOL[s]=BOL[s]||[]).push({ fecha:parseFecha(c[1]), orden:(c[2]||'').trim(),
+            boleta:(c[3]||'').trim(), area:num(c[4]), kg:num(c[5]), clase:(c[6]||'').trim() });
+        });
+        const dl = $('#dlSuertes');
+        dl.innerHTML = Object.keys(MAE).sort().map(k=>`<option value="${k}">`).join('');
+        $('#loadState').textContent = `${Object.keys(MAE).length} suertes · ${b.length-1} boletas`;
+        $('#loadState').classList.replace('text-slate-500','text-emerald-400');
+      }catch(e){
+        $('#loadState').textContent = 'Error: ' + e.message;
+        $('#loadState').classList.replace('text-slate-500','text-rose-400');
+      }
+    }
+
+    function consultar(){
+      const s = $('#fSuerte').value.trim();
+      const mae = MAE[s];
+      if(!s){ $('#res').classList.add('hidden'); $('#empty').classList.remove('hidden'); $('#chip').textContent=''; return; }
+      if(!mae){
+        $('#res').classList.add('hidden'); $('#empty').classList.remove('hidden');
+        $('#chip').textContent = 'Suerte no encontrada en el maestro';
+        $('#chip').className = 'text-xs text-rose-400 mt-2'; return;
+      }
+      $('#chip').className = 'text-xs text-emerald-400 mt-2';
+      $('#chip').textContent = `${mae.empresa}${mae.tecnico? ' · '+mae.tecnico:''}`;
+      $('#empty').classList.add('hidden'); $('#res').classList.remove('hidden');
+
+      const todas = (BOL[s]||[]).slice().sort((a,b)=>(a.fecha?.getTime()||0)-(b.fecha?.getTime()||0));
+      const ult = mae.ult;
+      const actual = todas.filter(x=> ult && x.fecha && x.fecha >= ult);
+      const hist   = todas.filter(x=> !(ult && x.fecha && x.fecha >= ult));
+      const retir = actual.reduce((a,x)=>a+x.area, 0);
+      const neta = mae.area;
+      const saldo = neta - retir;
+      const pct = neta>0 ? Math.min(100, Math.round(retir/neta*100)) : 0;
+
+      // veredicto
+      const V = $('#verdict');
+      let estado, color, icon, msg;
+      if(actual.length===0){
+        estado='SIN BOLETA EN ESTE CORTE'; color='emerald';
+        icon='M9 12l2 2 4-4'; msg=`Se puede generar. Saldo disponible: <b>${fmtHa(neta)} ha</b>.`;
+      } else if(retir > neta*1.02){
+        estado='EXCEDE EL ÁREA NETA'; color='rose';
+        icon='M18 6L6 18M6 6l12 12'; msg=`Se retiró insumo para <b>${fmtHa(retir)} ha</b> y la suerte tiene <b>${fmtHa(neta)} ha</b>: exceso de <b>${fmtHa(retir-neta)} ha</b>. Hay <b>doble retiro</b> en este corte.`;
+      } else if(retir >= neta*0.98){
+        estado='YA TIENE BOLETA COMPLETA'; color='rose';
+        icon='M18 6L6 18M6 6l12 12'; msg=`El área neta ya fue retirada en este corte. Generar otra sería <b>reproceso / doble retiro</b>.`;
+      } else {
+        estado='BOLETA PARCIAL'; color='amber';
+        icon='M12 9v4M12 17h.01'; msg=`Ya retiró <b>${fmtHa(retir)} ha</b>. Queda saldo de <b>${fmtHa(saldo)} ha</b> por programar.`;
+      }
+      const C = {emerald:['bg-emerald-500/10','ring-emerald-400/30','text-emerald-300','text-emerald-200'],
+                 rose:['bg-rose-500/10','ring-rose-400/30','text-rose-300','text-rose-200'],
+                 amber:['bg-amber-500/10','ring-amber-400/30','text-amber-300','text-amber-200']}[color];
+      V.className = `rounded-2xl p-4 mb-4 ring-1 flex items-start gap-3 ${C[0]} ${C[1]}`;
+      V.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="${C[2]} shrink-0 mt-0.5"><circle cx="12" cy="12" r="10"/><path d="${icon}"/></svg>
+        <div><div class="font-bold ${C[2]}">${estado}</div><div class="text-sm ${C[3]} mt-0.5">${msg}</div></div>`;
+
+      // saldo
+      $('#retirada').textContent = fmtHa(retir);
+      $('#neta').textContent = fmtHa(neta);
+      $('#numCorte').textContent = mae.ncorte? `corte ${mae.ncorte}` : '';
+      $('#ultCorte').textContent = ult? `último corte: ${fFecha(ult)}` : 'sin fecha de último corte';
+      $('#saldoTxt').textContent = saldo>0.01 ? `saldo: ${fmtHa(saldo)} ha` : (retir>neta*1.02 ? `exceso: ${fmtHa(retir-neta)} ha` : 'completo');
+      const bar = $('#bar');
+      bar.style.width = pct + '%';
+      bar.className = 'h-3 rounded-full transition-all ' + (retir>neta*1.02 ? 'bg-rose-500' : retir>=neta*0.98 ? 'bg-emerald-500' : 'bg-amber-500');
+
+      // listas
+      const card = x => `<div class="flex items-center gap-3 py-2 border-b border-white/5 last:border-0">
+        <span class="text-amber-300 font-mono text-sm shrink-0">#${x.boleta||'—'}</span>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm text-slate-200">${fmtHa(x.area)} ha · ${x.clase}</div>
+          <div class="text-[11px] text-slate-500">orden ${x.orden} · ${fFecha(x.fecha)}</div>
+        </div></div>`;
+      $('#listaActual').innerHTML = actual.length ? actual.map(card).join('')
+        : '<p class="text-slate-500 text-sm py-2">Ninguna en el corte actual.</p>';
+      $('#cntActual').textContent = actual.length ? `(${actual.length})` : '';
+      if(hist.length){
+        $('#histWrap').classList.remove('hidden');
+        $('#cntHist').textContent = `(${hist.length})`;
+        $('#listaHist').innerHTML = hist.map(card).join('');
+      } else $('#histWrap').classList.add('hidden');
+    }
+
+    $('#fSuerte').addEventListener('input', consultar);
+    $('#histToggle').addEventListener('click', ()=>{
+      const l=$('#listaHist'), c=$('#histChev'); const open=l.classList.toggle('hidden');
+      c.style.transform = open ? '' : 'rotate(180deg)';
+    });
+    init();
+  </script>
+</body>
+</html>
