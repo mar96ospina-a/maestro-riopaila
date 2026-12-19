@@ -22,10 +22,11 @@
       backdrop-filter: blur(12px);
       box-shadow: 4px 4px 10px rgba(0,0,0,0.2), inset 1px 1px 1px rgba(255,255,255,0.08);
     }
-    .fld { background: #15223b; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; }
-    .fld:focus { outline: none; border-color: rgba(245,158,11,0.6); background: #1b2a47; }
-    .fld::placeholder { color: #64748b; }
-    .ro { background: rgba(255,255,255,0.03); color: #94a3b8; cursor: not-allowed; }
+    .fld { background: #15223b !important; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0 !important; -webkit-text-fill-color: #e2e8f0; }
+    .fld:focus { outline: none; border-color: rgba(245,158,11,0.6); background: #1b2a47 !important; }
+    .fld::placeholder { color: #64748b; -webkit-text-fill-color: #64748b; }
+    input[type=number].fld { background: #15223b !important; color: #e2e8f0 !important; }
+    .fld.ro { background: rgba(30,41,59,0.6) !important; color: #94a3b8 !important; -webkit-text-fill-color: #94a3b8; cursor: not-allowed; }
     input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
       -webkit-text-fill-color: #e2e8f0; -webkit-box-shadow: 0 0 0 1000px #15223b inset;
       caret-color: #e2e8f0; transition: background-color 9999s ease-in-out 0s;
@@ -148,7 +149,7 @@
     <section id="insumoBox" class="glass rounded-2xl p-4 mb-4 hidden">
       <h2 class="text-sm font-semibold text-white mb-3">Insumos a solicitar</h2>
       <div id="insumoLineas" class="flex flex-col gap-3"></div>
-      <p class="text-[11px] text-slate-500 mt-3">La cantidad se calcula con la dosis sugerida (kg/ha) × área a aplicar; puedes ajustarla.</p>
+      <p class="text-[11px] text-slate-500 mt-3">La cantidad la decides tú. La sugerencia es la dosis estándar × área, respetando el % de cada insumo en la mezcla.</p>
     </section>
 
     <!-- Contratista + obs + acciones -->
@@ -207,7 +208,7 @@
         // recetas: RECETA_COD;RECETA_NOMBRE;RECURSO;DESCRIPCION;UM;PCT;DOSIS_KGHA
         rc.slice(1).forEach(c=>{ const cod=(c[0]||'').trim(); if(!cod)return;
           const r=RECETAS[cod]=RECETAS[cod]||{nombre:(c[1]||'').trim(), lineas:[]};
-          if((c[2]||'').trim()) r.lineas.push({ recurso:c[2].trim(), desc:(c[3]||'').trim(), um:(c[4]||'KG').trim(), dosis:num(c[6]) }); });
+          if((c[2]||'').trim()) r.lineas.push({ recurso:c[2].trim(), desc:(c[3]||'').trim(), um:(c[4]||'KG').trim(), pct:num(c[5]), dosis:num(c[6]) }); });
         const dl=$('#dlSuertes'); dl.innerHTML=Object.keys(MAE).sort().map(k=>`<option value="${k}">`).join('');
         const sel=$('#fReceta');
         Object.keys(RECETAS).forEach(cod=>{ const r=RECETAS[cod];
@@ -261,26 +262,47 @@
       if(!cod || !RECETAS[cod] || !RECETAS[cod].lineas.length){ box.classList.add('hidden'); cont.innerHTML=''; return; }
       const area=num($('#fAreaApl').value);
       box.classList.remove('hidden');
-      cont.innerHTML = RECETAS[cod].lineas.map((l,i)=>`
+      cont.innerHTML = RECETAS[cod].lineas.map((l,i)=>{
+        const sug = (area>0 && l.dosis) ? Math.round(area*l.dosis) : 0;
+        return `
         <div class="rounded-xl p-3 bg-white/[0.03] border border-white/10">
-          <div class="flex items-center gap-2 mb-2">
+          <div class="flex items-center gap-2 mb-3">
             <span class="text-amber-300 font-mono text-xs">${l.recurso}</span>
             <span class="text-sm text-slate-200 font-medium">${l.desc}</span>
+            ${l.pct?`<span class="ml-auto text-[11px] text-teal-300 bg-teal-400/10 rounded px-1.5 py-0.5">${l.pct}%</span>`:''}
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            <label class="flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-500">Dosis (kg/ha)</span>
-              <input data-dosis="${i}" type="number" step="1" value="${l.dosis||''}" class="fld rounded-lg px-2 py-1.5 text-sm"></label>
-            <label class="flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-500">UM</span>
-              <input class="fld ro rounded-lg px-2 py-1.5 text-sm" value="${l.um}" readonly></label>
-            <label class="flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-500">Cantidad (kg)</span>
-              <input data-kg="${i}" type="number" step="1" value="${area&&l.dosis?Math.round(area*l.dosis):''}" class="fld rounded-lg px-2 py-1.5 text-sm font-semibold"></label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <label class="flex flex-col gap-1">
+              <span class="text-[10px] uppercase tracking-wide text-slate-300">Cantidad a solicitar (kg) · la decides tú</span>
+              <input data-kg="${i}" type="number" step="1" min="0" placeholder="escribe la cantidad" class="fld rounded-lg px-3 py-2 text-base font-semibold">
+            </label>
+            <div class="rounded-lg px-3 py-2 bg-teal-400/[0.06] border border-teal-400/15">
+              <div class="text-[10px] uppercase tracking-wide text-slate-400">Sugerencia del sistema</div>
+              <div class="text-sm text-teal-200 font-semibold">${sug? sug.toLocaleString('es-CO'):'—'} kg
+                ${sug?`<button type="button" data-use="${i}" class="ml-2 text-[11px] text-amber-300 underline font-normal align-middle">usar</button>`:''}</div>
+              <div class="text-[10px] text-slate-500">${l.dosis||'?'} kg/ha × ${fmtHa(area)} ha${l.pct?` · ${l.pct}% de la mezcla`:''}</div>
+              <div data-delta="${i}" class="text-[11px] mt-0.5"></div>
+            </div>
           </div>
-        </div>`).join('');
-      // recalcular kg al cambiar dosis
-      cont.querySelectorAll('[data-dosis]').forEach(inp=>inp.addEventListener('input',()=>{
-        const i=inp.dataset.dosis; const a=num($('#fAreaApl').value); const kg=cont.querySelector(`[data-kg="${i}"]`);
-        if(a) kg.value=Math.round(a*num(inp.value));
-      }));
+        </div>`;
+      }).join('');
+      // sugerir sin interferir: "usar" rellena, y mostramos la diferencia vs lo sugerido
+      RECETAS[cod].lineas.forEach((l,i)=>{
+        const a=num($('#fAreaApl').value);
+        const sug=(a>0&&l.dosis)?Math.round(a*l.dosis):0;
+        const inp=cont.querySelector(`[data-kg="${i}"]`);
+        const delta=cont.querySelector(`[data-delta="${i}"]`);
+        const use=cont.querySelector(`[data-use="${i}"]`);
+        const showDelta=()=>{
+          const v=num(inp.value);
+          if(!v||!sug){ delta.textContent=''; return; }
+          const d=v-sug;
+          if(Math.abs(d)<=Math.max(1,sug*0.02)){ delta.textContent='✓ coincide con lo sugerido'; delta.className='text-[11px] mt-0.5 text-emerald-400'; }
+          else { delta.textContent=(d>0?'+':'')+d.toLocaleString('es-CO')+' kg respecto a lo sugerido'; delta.className='text-[11px] mt-0.5 '+(d>0?'text-amber-400':'text-sky-400'); }
+        };
+        if(use) use.addEventListener('click',()=>{ inp.value=sug; showDelta(); });
+        inp.addEventListener('input', showDelta);
+      });
     }
 
     function exportar(){
@@ -292,6 +314,8 @@
       if(area<=0){ msg.textContent='Indica el área a aplicar.'; msg.className='text-xs text-rose-400 mt-2'; return; }
       if(area>SALDO+0.02){ msg.textContent=`El área (${fmtHa(area)}) supera el saldo disponible (${fmtHa(SALDO)} ha).`; msg.className='text-xs text-rose-400 mt-2'; return; }
       const cont=$('#insumoLineas');
+      if(RECETAS[cod].lineas.every((l,i)=> !num(cont.querySelector(`[data-kg="${i}"]`).value))){
+        msg.textContent='Ingresa la cantidad (kg) de al menos un insumo.'; msg.className='text-xs text-rose-400 mt-2'; return; }
       const head=['SEMANA','TECNICO','TERRENO','AREA_HA','EDAD','COD_ACT','DESC_ACT','UM_ACT','CANT_ACT','RECETA','COD_RECURSO','DESC_RECURSO','UM_REC','CANT_REC','CONTRATISTA','OBS'];
       const rows=[head];
       RECETAS[cod].lineas.forEach((l,i)=>{
