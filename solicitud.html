@@ -241,11 +241,14 @@
       $('#tipoCompleta').className = (t==='Completa'?on:off);
       $('#tipoParcial').className  = (t==='Parcial'?on:off) + ' border-l border-white/15';
       const nota=$('#tipoNota');
+      const areaInp=$('#fAreaApl');
       if(t==='Completa'){
-        if(SALDO>0.01) $('#fAreaApl').value = SALDO.toFixed(2);
-        nota.textContent='Cubre toda el área disponible del corte. No debería venir otra boleta de 591.';
+        if(SALDO>0.01) areaInp.value = SALDO.toFixed(2);
+        areaInp.readOnly=true; areaInp.classList.add('ro');
+        nota.textContent='Cubre toda el área disponible del corte (área bloqueada). No debería venir otra boleta de 591.';
         nota.className='text-[11px] text-slate-500 mt-1.5';
       } else {
+        areaInp.readOnly=false; areaInp.classList.remove('ro');
         actualizarNotaParcial();
       }
       renderInsumos();
