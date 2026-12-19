@@ -24,9 +24,10 @@
       backdrop-filter: blur(12px);
       box-shadow: 4px 4px 10px rgba(0,0,0,0.2), inset 1px 1px 1px rgba(255,255,255,0.08);
     }
-    .fld { background: #15223b; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; }
-    .fld:focus { outline: none; border-color: rgba(245,158,11,0.6); background: #1b2a47; }
-    .fld::placeholder { color: #64748b; }
+    .fld { background: #15223b !important; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0 !important; -webkit-text-fill-color: #e2e8f0; }
+    .fld:focus { outline: none; border-color: rgba(245,158,11,0.6); background: #1b2a47 !important; }
+    .fld::placeholder { color: #64748b; -webkit-text-fill-color: #64748b; }
+    input[type=number].fld { background: #15223b !important; color: #e2e8f0 !important; }
     /* Evita que el autocompletado del navegador pinte el campo de blanco */
     input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
       -webkit-text-fill-color: #e2e8f0;
@@ -175,6 +176,16 @@
       </div>
     </section>
 
+    <!-- Trazabilidad / pendientes del corte actual -->
+    <section id="pendientes" class="hidden glass rounded-2xl p-4 mb-4">
+      <h2 class="text-sm font-semibold text-white mb-2 flex items-center gap-2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg>
+        Trazabilidad de la suerte <span id="pendSuerte" class="text-slate-400 font-normal"></span>
+      </h2>
+      <div id="pendBoleta" class="hidden mb-3"></div>
+      <div id="pendLista"></div>
+    </section>
+
     <!-- Tabla de líneas -->
     <section class="glass rounded-2xl p-4">
       <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
@@ -220,6 +231,39 @@
     let ALL_REC_KEYS = [], ALL_REC_LABELS = {}; // universo completo (fallback R&M + servicios)
     let CUR_RECETA = {};     // rec -> entrada de receta de la actividad seleccionada
     let ROWS = [];
+    const TRAZA = {};        // TRAZA[suerte][labor] = {desc, boleta, fecha, corte...}
+    const PLANTILLA = {};    // PLANTILLA[labor] = [{item, desc, freq, esperado}]
+
+    // Panel de trazabilidad/pendientes del corte actual para la suerte+actividad elegidas
+    function updatePendientes(){
+      const s = $('#fSuerte').value.trim();
+      const code = $('#fActividad').value.trim();
+      const panel = $('#pendientes');
+      const esp = PLANTILLA[code];
+      if(!s || !TRAZA[s] || !esp){ panel.classList.add('hidden'); return; }
+      panel.classList.remove('hidden');
+      const tieneLab = l => TRAZA[s] && TRAZA[s][l];
+      $('#pendSuerte').textContent = `${s} · corte ${ (TRAZA[s][Object.keys(TRAZA[s])[0]]||{}).corte||'—' }`;
+      // Boleta de aplicación (591/593)
+      const bz = $('#pendBoleta');
+      if(code==='591' || code==='593'){
+        const t = TRAZA[s][code];
+        bz.classList.remove('hidden');
+        bz.innerHTML = (t && t.boleta)
+          ? `<div class="rounded-lg px-3 py-2 text-sm bg-emerald-500/10 ring-1 ring-emerald-400/25 text-emerald-200">✓ Esta suerte ya tiene <b>boleta de aplicación</b> para ${code} en este corte.</div>`
+          : `<div class="rounded-lg px-3 py-2 text-sm bg-amber-500/10 ring-1 ring-amber-400/25 text-amber-200">⚠ Sin boleta de aplicación de ${code} en este corte. Debe generarse primero.</div>`;
+      } else bz.classList.add('hidden');
+      // Esperados vs lo que la suerte ya tiene
+      const esperados = esp.filter(e=>e.esperado);
+      $('#pendLista').innerHTML = `<div class="text-[10px] uppercase tracking-wide text-slate-500 mb-1">Normalmente acompañan a ${code} (según histórico)</div>` +
+        esperados.map(e=>{ const ok=tieneLab(e.item);
+          return `<div class="flex items-center gap-2 text-xs py-1 border-b border-white/5 last:border-0">
+            <span class="w-4 shrink-0 ${ok?'text-emerald-400':'text-amber-400'}">${ok?'✓':'⚠'}</span>
+            <span class="text-slate-300 flex-1 truncate">${e.item} ${e.desc}</span>
+            <span class="${ok?'text-emerald-300':'text-amber-300'} text-[11px]">${ok?'realizada':'pendiente'}</span>
+            <span class="text-slate-600 text-[11px] w-10 text-right">${e.freq}%</span>
+          </div>`; }).join('');
+    }
 
     const fmt = n => '$' + Math.round(n||0).toLocaleString('es-CO');
     const num = v => { const x = parseFloat(String(v).replace(',','.')); return isFinite(x)?x:0; };
@@ -246,10 +290,17 @@
 
     async function init(){
       try{
-        const [m,a,rc,co,re] = await Promise.all([
+        const [m,a,rc,co,re,tz,pl] = await Promise.all([
           loadCSV('maestro.csv'), loadCSV('actividades.csv'),
-          loadCSV('recursos.csv'), loadCSV('contratos.csv'), loadCSV('recetas.csv')
+          loadCSV('recursos.csv'), loadCSV('contratos.csv'), loadCSV('recetas.csv'),
+          loadCSV('trazabilidad.csv').catch(()=>[]), loadCSV('plantilla_pendientes.csv').catch(()=>[])
         ]);
+        // trazabilidad: SUERTE0 AREA1 NUM_CORTE2 LABOR3 DESC_LABOR4 N_ORDENES5 ULTIMA_FECHA6 TIENE_BOLETA7 INSUMO_KG8
+        tz.slice(1).forEach(c=>{ const s=(c[0]||'').trim(), lab=(c[3]||'').trim(); if(!s||!lab) return;
+          (TRAZA[s]=TRAZA[s]||{})[lab] = { desc:(c[4]||'').trim(), ord:+c[5]||0, fecha:(c[6]||'').trim(), boleta:(c[7]||'').trim()==='1', corte:(c[2]||'').trim() }; });
+        // plantilla: LABOR0 ITEM1 DESC2 FREQ3 ESPERADO4
+        pl.slice(1).forEach(c=>{ const lab=(c[0]||'').trim(), item=(c[1]||'').trim(); if(!lab||!item) return;
+          (PLANTILLA[lab]=PLANTILLA[lab]||[]).push({ item, desc:(c[2]||'').trim(), freq:+c[3]||0, esperado:(c[4]||'').trim()==='X' }); });
         // maestro: SUERTE0 AREA3 EDAD4 TECNICO18 EMPRESA20
         const tecs = new Set();
         m.slice(1).forEach(c=>{
@@ -308,6 +359,7 @@
       $('#chipSuerte').className = 'text-[11px] ' + (s?'text-emerald-400':'text-rose-400');
       // autocompletar técnico si está vacío
       if(s && s.tecnico && !$('#hTecnico').value) $('#hTecnico').value = s.tecnico;
+      updatePendientes();
     }
     let CUR_ACT = null;
     function onActividad(){
@@ -316,6 +368,7 @@
       $('#fUmAct').value = a? (a.um||'') : '';
       $('#chipActividad').className = 'text-[11px] ' + (a?'text-slate-400':'text-rose-400');
       applyReceta(code, a);
+      updatePendientes();
     }
     function applyReceta(code, a){
       if(code===CUR_ACT) return;    // sin cambios de actividad, no reconstruir

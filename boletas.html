@@ -22,9 +22,10 @@
       backdrop-filter: blur(12px);
       box-shadow: 4px 4px 10px rgba(0,0,0,0.2), inset 1px 1px 1px rgba(255,255,255,0.08);
     }
-    .fld { background: #15223b; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; }
-    .fld:focus { outline: none; border-color: rgba(245,158,11,0.6); background: #1b2a47; }
-    .fld::placeholder { color: #64748b; }
+    .fld { background: #15223b !important; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0 !important; -webkit-text-fill-color: #e2e8f0; }
+    .fld:focus { outline: none; border-color: rgba(245,158,11,0.6); background: #1b2a47 !important; }
+    .fld::placeholder { color: #64748b; -webkit-text-fill-color: #64748b; }
+    input[type=number].fld { background: #15223b !important; color: #e2e8f0 !important; }
     input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
       -webkit-text-fill-color: #e2e8f0; -webkit-box-shadow: 0 0 0 1000px #15223b inset;
       caret-color: #e2e8f0; transition: background-color 9999s ease-in-out 0s;
