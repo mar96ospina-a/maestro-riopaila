@@ -74,6 +74,12 @@
       <!-- Veredicto -->
       <div id="verdict" class="rounded-2xl p-4 mb-4 ring-1 flex items-start gap-3"></div>
 
+      <!-- Generar boleta (solo si hay saldo) -->
+      <a id="btnGenerar" href="#" class="hidden btn-amber rounded-xl px-4 py-3 mb-4 text-sm font-semibold items-center justify-center gap-2 w-full"
+         style="display:none; text-align:center;">
+        Generar solicitud de boleta →
+      </a>
+
       <!-- Saldo -->
       <section class="glass rounded-2xl p-4 mb-4">
         <div class="flex items-end justify-between mb-2">
@@ -235,6 +241,16 @@
         $('#cntHist').textContent = `(${hist.length})`;
         $('#listaHist').innerHTML = hist.map(card).join('');
       } else $('#histWrap').classList.add('hidden');
+
+      // Botón generar: solo si queda saldo (sin boleta o parcial)
+      const btn = $('#btnGenerar');
+      if(saldo > 0.01){
+        btn.href = 'solicitud.html?suerte=' + encodeURIComponent(s);
+        btn.textContent = (actual.length===0 ? 'Generar solicitud de boleta' : `Solicitar saldo (${fmtHa(saldo)} ha)`) + ' →';
+        btn.style.display = 'flex';
+      } else {
+        btn.style.display = 'none';
+      }
     }
 
     $('#fSuerte').addEventListener('input', consultar);

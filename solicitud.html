@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="es" class="dark">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="manifest.json">
+  <title>Solicitud de Boleta 591 – Operaciones Campo</title>
+  <script src="vendor/tailwind.js"></script>
+  <link href="vendor/fonts.css" rel="stylesheet">
+  <style>
+    :root { --font-manrope: 'Manrope', sans-serif; color-scheme: dark; }
+    body { font-family: var(--font-manrope); }
+    .blob { position: fixed; filter: blur(80px); z-index: -1; opacity: 0.5; pointer-events: none;
+      border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+    .blob-1 { top: -20%; left: -15%; width: 55vw; height: 55vh; background: radial-gradient(circle, #0f766e 0%, transparent 60%); }
+    .blob-2 { bottom: -20%; right: -15%; width: 55vw; height: 55vh; background: radial-gradient(circle, #0ea5e9 0%, transparent 60%); }
+    .blob-3 { top: 35%; left: 45%; width: 40vw; height: 40vh; background: radial-gradient(circle, #f59e0b 0%, transparent 60%); }
+    .glass {
+      background: linear-gradient(145deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(12px);
+      box-shadow: 4px 4px 10px rgba(0,0,0,0.2), inset 1px 1px 1px rgba(255,255,255,0.08);
+    }
+    .fld { background: #15223b; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; }
+    .fld:focus { outline: none; border-color: rgba(245,158,11,0.6); background: #1b2a47; }
+    .fld::placeholder { color: #64748b; }
+    .ro { background: rgba(255,255,255,0.03); color: #94a3b8; cursor: not-allowed; }
+    input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+      -webkit-text-fill-color: #e2e8f0; -webkit-box-shadow: 0 0 0 1000px #15223b inset;
+      caret-color: #e2e8f0; transition: background-color 9999s ease-in-out 0s;
+    }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { opacity: .4; }
+    option { background:#0f172a; color:#e2e8f0; }
+    .btn-amber { background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.35); color: #fcd34d; }
+    .btn-amber:hover { background: rgba(245,158,11,0.28); }
+    .btn-amber:active { transform: scale(0.98); }
+    .btn-ghost { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; }
+    ::-webkit-scrollbar { height: 8px; width: 8px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+    .bar-track { background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  </style>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-[100dvh] w-full relative selection:bg-amber-500/30">
+  <div class="blob blob-1 mix-blend-screen"></div>
+  <div class="blob blob-2 mix-blend-screen"></div>
+  <div class="blob blob-3 mix-blend-screen"></div>
+
+  <header class="sticky top-0 z-20 backdrop-blur-md bg-slate-950/60 border-b border-white/10">
+    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center gap-3">
+      <a href="boletas.html" class="glass w-10 h-10 rounded-xl flex items-center justify-center text-slate-300 hover:text-white shrink-0" aria-label="Volver">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </a>
+      <span class="w-10 h-10 flex items-center justify-center bg-amber-500/15 rounded-xl ring-1 ring-amber-400/20 text-amber-300 shrink-0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 8h8M8 12h5"/></svg>
+      </span>
+      <div class="mr-auto min-w-0">
+        <h1 class="text-white font-bold text-base leading-tight truncate">Solicitud de Boleta · 591</h1>
+        <p class="text-slate-400 text-xs leading-tight">Abono aporque · aplicación única</p>
+      </div>
+      <span id="loadState" class="text-xs text-slate-500 shrink-0 hidden sm:block">Cargando…</span>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-5 relative z-10">
+
+    <!-- Encabezado -->
+    <section class="glass rounded-2xl p-4 mb-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <label class="flex flex-col gap-1">
+        <span class="text-[11px] uppercase tracking-wide text-slate-400">Semana</span>
+        <input id="hSemana" inputmode="numeric" class="fld rounded-lg px-3 py-2 text-sm" value="52">
+      </label>
+      <label class="flex flex-col gap-1 col-span-2 sm:col-span-3">
+        <span class="text-[11px] uppercase tracking-wide text-slate-400">Técnico agrícola</span>
+        <input id="hTecnico" list="dlTecnicos" class="fld rounded-lg px-3 py-2 text-sm" placeholder="Nombre del técnico">
+        <datalist id="dlTecnicos"></datalist>
+      </label>
+    </section>
+
+    <!-- Suerte + datos del maestro -->
+    <section class="glass rounded-2xl p-4 mb-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <label class="flex flex-col gap-1 col-span-2 sm:col-span-2">
+          <span class="text-[11px] uppercase tracking-wide text-slate-400">Terreno (suerte)</span>
+          <input id="fSuerte" list="dlSuertes" class="fld rounded-lg px-3 py-2 text-sm font-semibold" placeholder="Ej. 3107-700" autocomplete="off">
+          <datalist id="dlSuertes"></datalist>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-[11px] uppercase tracking-wide text-slate-500">Área (Ha)</span>
+          <input id="fArea" class="fld ro rounded-lg px-3 py-2 text-sm" placeholder="—" readonly>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-[11px] uppercase tracking-wide text-slate-500">Edad (meses)</span>
+          <input id="fEdad" class="fld ro rounded-lg px-3 py-2 text-sm" placeholder="—" readonly>
+        </label>
+      </div>
+      <p id="chipSuerte" class="text-xs text-slate-500 mt-2"></p>
+    </section>
+
+    <!-- Saldo del corte -->
+    <section id="saldoBox" class="glass rounded-2xl p-4 mb-4 hidden">
+      <div class="flex items-end justify-between mb-2">
+        <span class="text-[11px] uppercase tracking-wide text-slate-400">Saldo de insumo · corte actual</span>
+        <span id="numCorte" class="text-[11px] text-slate-500"></span>
+      </div>
+      <div class="flex items-baseline gap-2 mb-2">
+        <span id="retirada" class="text-xl font-bold text-white">—</span>
+        <span class="text-slate-400 text-sm">de</span>
+        <span id="neta" class="text-base font-semibold text-slate-300">—</span>
+        <span class="text-slate-400 text-sm">ha</span>
+        <span id="saldoChip" class="ml-auto text-sm font-semibold"></span>
+      </div>
+      <div class="bar-track h-2.5"><div id="bar" class="h-2.5 rounded-full transition-all" style="width:0%"></div></div>
+    </section>
+
+    <!-- Receta -->
+    <section id="recetaBox" class="glass rounded-2xl p-4 mb-4 hidden">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+        <label class="flex flex-col gap-1">
+          <span class="text-[11px] uppercase tracking-wide text-slate-400">Cód. Actividad</span>
+          <input id="fActividad" class="fld ro rounded-lg px-3 py-2 text-sm" value="591" readonly>
+        </label>
+        <label class="flex flex-col gap-1 col-span-2">
+          <span class="text-[11px] uppercase tracking-wide text-slate-500">Descr. Actividad</span>
+          <input id="fDescAct" class="fld ro rounded-lg px-3 py-2 text-sm" value="ABONO APORQUE - APLIC. UNICA" readonly>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-[11px] uppercase tracking-wide text-slate-500">UM Act.</span>
+          <input id="fUmAct" class="fld ro rounded-lg px-3 py-2 text-sm" value="HA" readonly>
+        </label>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <label class="flex flex-col gap-1 col-span-2 sm:col-span-3">
+          <span class="text-[11px] uppercase tracking-wide text-slate-400">Receta</span>
+          <select id="fReceta" class="fld rounded-lg px-3 py-2 text-sm">
+            <option value="">Selecciona la receta…</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-[11px] uppercase tracking-wide text-slate-400">Área a aplicar (Ha)</span>
+          <input id="fAreaApl" type="number" step="0.01" min="0" class="fld rounded-lg px-3 py-2 text-sm" placeholder="0">
+        </label>
+      </div>
+    </section>
+
+    <!-- Líneas de insumo -->
+    <section id="insumoBox" class="glass rounded-2xl p-4 mb-4 hidden">
+      <h2 class="text-sm font-semibold text-white mb-3">Insumos a solicitar</h2>
+      <div id="insumoLineas" class="flex flex-col gap-3"></div>
+      <p class="text-[11px] text-slate-500 mt-3">La cantidad se calcula con la dosis sugerida (kg/ha) × área a aplicar; puedes ajustarla.</p>
+    </section>
+
+    <!-- Contratista + obs + acciones -->
+    <section id="finBox" class="glass rounded-2xl p-4 mb-4 hidden">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        <label class="flex flex-col gap-1">
+          <span class="text-[11px] uppercase tracking-wide text-slate-400">Contratista</span>
+          <input id="fContratista" class="fld rounded-lg px-3 py-2 text-sm" placeholder="Opcional">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-[11px] uppercase tracking-wide text-slate-400">Observaciones</span>
+          <input id="fObs" class="fld rounded-lg px-3 py-2 text-sm" placeholder="Opcional">
+        </label>
+      </div>
+      <div class="flex gap-3">
+        <button id="btnExport" class="btn-amber rounded-xl px-4 py-2.5 text-sm font-semibold flex-1">Exportar solicitud (CSV)</button>
+        <button id="btnClear" class="btn-ghost rounded-xl px-4 py-2.5 text-sm">Limpiar</button>
+      </div>
+      <p id="msg" class="text-xs mt-2"></p>
+    </section>
+
+    <section id="empty" class="glass rounded-2xl p-8 text-center text-slate-500 text-sm">
+      Escribe una suerte para iniciar la solicitud. Trae el área y el saldo automáticamente.
+    </section>
+
+    <p class="text-center text-[10px] text-slate-600 mt-4">AMBIENTE DE PRUEBAS · la boleta real se genera en Simple Agri</p>
+  </main>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const MAE = {}, BOL = {}, RECETAS = {};
+    const fmtHa = n => (Math.round(n*100)/100).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const num = v => { const x = parseFloat(String(v).replace(',','.')); return isFinite(x)?x:0; };
+
+    async function loadCSV(file){
+      const r = await fetch(file + '?v=' + Date.now());
+      if(!r.ok) throw new Error(file + ' ' + r.status);
+      let t = await r.text(); if(t.charCodeAt(0)===0xFEFF) t=t.slice(1);
+      return t.split(/\r?\n/).filter(l=>l.length).map(l=>l.split(';'));
+    }
+    function parseFecha(s){
+      if(!s) return null; s=s.trim(); if(!s||s==='0') return null;
+      if(/^\d{4}-\d{2}-\d{2}$/.test(s)){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+      if(/^\d+$/.test(s)){ const b=new Date(1899,11,30); b.setDate(b.getDate()+parseInt(s,10)); return b; }
+      const p=s.split('/'); if(p.length===3){ const d=+p[0],m=+p[1],y=+p[2]; if(y) return new Date(y,m-1,d); }
+      return null;
+    }
+
+    async function init(){
+      try{
+        const [m,b,rc] = await Promise.all([loadCSV('maestro.csv'), loadCSV('boletas_591.csv'), loadCSV('recetas_591.csv')]);
+        m.slice(1).forEach(c=>{ if(!c[0])return;
+          MAE[c[0].trim()]={ area:num(c[3]), edad:c[4]||'', ult:parseFecha(c[9]||''), nc:(c[10]||'').trim(), tecnico:(c[18]||'').trim(), empresa:(c[20]||'').trim() }; });
+        b.slice(1).forEach(c=>{ const s=(c[0]||'').trim(); if(!s)return;
+          (BOL[s]=BOL[s]||[]).push({ fecha:parseFecha(c[1]), area:num(c[4]) }); });
+        // recetas: RECETA_COD;RECETA_NOMBRE;RECURSO;DESCRIPCION;UM;PCT;DOSIS_KGHA
+        rc.slice(1).forEach(c=>{ const cod=(c[0]||'').trim(); if(!cod)return;
+          const r=RECETAS[cod]=RECETAS[cod]||{nombre:(c[1]||'').trim(), lineas:[]};
+          if((c[2]||'').trim()) r.lineas.push({ recurso:c[2].trim(), desc:(c[3]||'').trim(), um:(c[4]||'KG').trim(), dosis:num(c[6]) }); });
+        const dl=$('#dlSuertes'); dl.innerHTML=Object.keys(MAE).sort().map(k=>`<option value="${k}">`).join('');
+        const sel=$('#fReceta');
+        Object.keys(RECETAS).forEach(cod=>{ const r=RECETAS[cod];
+          const o=document.createElement('option'); o.value=cod;
+          o.textContent=`${cod} · ${r.nombre}` + (r.lineas.length?'':' (pendiente)');
+          if(!r.lineas.length) o.disabled=true; sel.appendChild(o); });
+        // técnicos del maestro
+        const tec=[...new Set(Object.values(MAE).map(x=>x.tecnico).filter(Boolean))].sort();
+        $('#dlTecnicos').innerHTML=tec.map(t=>`<option value="${t}">`).join('');
+        $('#loadState').textContent=`${Object.keys(MAE).length} suertes · ${Object.keys(RECETAS).length} recetas`;
+        $('#loadState').classList.replace('text-slate-500','text-emerald-400');
+        // prefill por ?suerte=
+        const q=new URLSearchParams(location.search).get('suerte');
+        if(q){ $('#fSuerte').value=q.trim(); onSuerte(); }
+      }catch(e){ $('#loadState').textContent='Error: '+e.message; $('#loadState').classList.replace('text-slate-500','text-rose-400'); }
+    }
+
+    let SALDO=0;
+    function onSuerte(){
+      const s=$('#fSuerte').value.trim(); const m=MAE[s];
+      ['saldoBox','recetaBox','insumoBox','finBox'].forEach(id=>$('#'+id).classList.add('hidden'));
+      if(!s){ $('#empty').classList.remove('hidden'); $('#chipSuerte').textContent=''; $('#fArea').value=''; $('#fEdad').value=''; return; }
+      if(!m){ $('#empty').classList.remove('hidden'); $('#chipSuerte').textContent='Suerte no encontrada en el maestro'; $('#chipSuerte').className='text-xs text-rose-400 mt-2'; $('#fArea').value=''; $('#fEdad').value=''; return; }
+      $('#empty').classList.add('hidden');
+      $('#fArea').value=fmtHa(m.area); $('#fEdad').value=m.edad;
+      $('#chipSuerte').className='text-xs text-emerald-400 mt-2';
+      $('#chipSuerte').textContent=`${m.empresa}${m.tecnico?' · '+m.tecnico:''} · corte ${m.nc}`;
+      if(m.tecnico && !$('#hTecnico').value) $('#hTecnico').value=m.tecnico;
+      // saldo del corte actual
+      const act=(BOL[s]||[]).filter(x=> m.ult && x.fecha && x.fecha>=m.ult);
+      const retir=act.reduce((a,x)=>a+x.area,0); const neta=m.area; SALDO=Math.max(0, neta-retir);
+      const pct=neta>0?Math.min(100,Math.round(retir/neta*100)):0;
+      $('#saldoBox').classList.remove('hidden');
+      $('#retirada').textContent=fmtHa(retir); $('#neta').textContent=fmtHa(neta);
+      $('#numCorte').textContent=`corte ${m.nc} · últ. corte ${m.ult?m.ult.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'}):'—'}`;
+      const bar=$('#bar'); bar.style.width=pct+'%';
+      const over=retir>neta*1.02, full=retir>=neta*0.98;
+      bar.className='h-2.5 rounded-full transition-all '+(over?'bg-rose-500':full?'bg-emerald-500':'bg-amber-500');
+      const chip=$('#saldoChip');
+      if(SALDO<=0.01){ chip.textContent='sin saldo — ya tiene boleta'; chip.className='ml-auto text-sm font-semibold text-rose-300'; }
+      else { chip.textContent=`saldo: ${fmtHa(SALDO)} ha`; chip.className='ml-auto text-sm font-semibold text-emerald-300'; }
+      // mostrar receta (aun si sin saldo, para que vea; pero avisamos)
+      $('#recetaBox').classList.remove('hidden'); $('#finBox').classList.remove('hidden');
+      $('#fAreaApl').value = SALDO>0.01 ? SALDO.toFixed(2) : '';
+      $('#fAreaApl').max = neta;
+      renderInsumos();
+    }
+
+    function renderInsumos(){
+      const cod=$('#fReceta').value; const box=$('#insumoBox'); const cont=$('#insumoLineas');
+      if(!cod || !RECETAS[cod] || !RECETAS[cod].lineas.length){ box.classList.add('hidden'); cont.innerHTML=''; return; }
+      const area=num($('#fAreaApl').value);
+      box.classList.remove('hidden');
+      cont.innerHTML = RECETAS[cod].lineas.map((l,i)=>`
+        <div class="rounded-xl p-3 bg-white/[0.03] border border-white/10">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-amber-300 font-mono text-xs">${l.recurso}</span>
+            <span class="text-sm text-slate-200 font-medium">${l.desc}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-500">Dosis (kg/ha)</span>
+              <input data-dosis="${i}" type="number" step="1" value="${l.dosis||''}" class="fld rounded-lg px-2 py-1.5 text-sm"></label>
+            <label class="flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-500">UM</span>
+              <input class="fld ro rounded-lg px-2 py-1.5 text-sm" value="${l.um}" readonly></label>
+            <label class="flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-500">Cantidad (kg)</span>
+              <input data-kg="${i}" type="number" step="1" value="${area&&l.dosis?Math.round(area*l.dosis):''}" class="fld rounded-lg px-2 py-1.5 text-sm font-semibold"></label>
+          </div>
+        </div>`).join('');
+      // recalcular kg al cambiar dosis
+      cont.querySelectorAll('[data-dosis]').forEach(inp=>inp.addEventListener('input',()=>{
+        const i=inp.dataset.dosis; const a=num($('#fAreaApl').value); const kg=cont.querySelector(`[data-kg="${i}"]`);
+        if(a) kg.value=Math.round(a*num(inp.value));
+      }));
+    }
+
+    function exportar(){
+      const s=$('#fSuerte').value.trim(); const m=MAE[s]; const cod=$('#fReceta').value;
+      const msg=$('#msg');
+      if(!m){ msg.textContent='Falta la suerte.'; msg.className='text-xs text-rose-400 mt-2'; return; }
+      if(!cod || !RECETAS[cod].lineas.length){ msg.textContent='Selecciona una receta válida.'; msg.className='text-xs text-rose-400 mt-2'; return; }
+      const area=num($('#fAreaApl').value);
+      if(area<=0){ msg.textContent='Indica el área a aplicar.'; msg.className='text-xs text-rose-400 mt-2'; return; }
+      if(area>SALDO+0.02){ msg.textContent=`El área (${fmtHa(area)}) supera el saldo disponible (${fmtHa(SALDO)} ha).`; msg.className='text-xs text-rose-400 mt-2'; return; }
+      const cont=$('#insumoLineas');
+      const head=['SEMANA','TECNICO','TERRENO','AREA_HA','EDAD','COD_ACT','DESC_ACT','UM_ACT','CANT_ACT','RECETA','COD_RECURSO','DESC_RECURSO','UM_REC','CANT_REC','CONTRATISTA','OBS'];
+      const rows=[head];
+      RECETAS[cod].lineas.forEach((l,i)=>{
+        const kg=cont.querySelector(`[data-kg="${i}"]`).value;
+        rows.push([$('#hSemana').value, $('#hTecnico').value, s, fmtHa(m.area), m.edad, '591',
+          'ABONO APORQUE - APLIC. UNICA','HA', fmtHa(area), `${cod} ${RECETAS[cod].nombre}`,
+          l.recurso, l.desc, l.um, kg, $('#fContratista').value, $('#fObs').value]);
+      });
+      const csv='﻿'+rows.map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(';')).join('\r\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+      a.download=`solicitud_591_${s}_sem${$('#hSemana').value}.csv`; a.click();
+      msg.textContent='Solicitud exportada. La boleta real se genera en Simple Agri.'; msg.className='text-xs text-emerald-400 mt-2';
+    }
+
+    $('#fSuerte').addEventListener('input', onSuerte);
+    $('#fReceta').addEventListener('change', renderInsumos);
+    $('#fAreaApl').addEventListener('input', renderInsumos);
+    $('#btnExport').addEventListener('click', exportar);
+    $('#btnClear').addEventListener('click', ()=>{ $('#fSuerte').value=''; $('#fReceta').value=''; $('#fContratista').value=''; $('#fObs').value=''; $('#msg').textContent=''; onSuerte(); });
+    init();
+  </script>
+</body>
+</html>
