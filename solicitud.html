@@ -278,7 +278,7 @@
     function poblarRecetas(cod){
       const sel=$('#fReceta'); sel.innerHTML='<option value="">Selecciona…</option>';
       const A=REC[cod]||{};
-      Object.keys(A).forEach(rc=>{ const o=document.createElement('option'); o.value=rc; o.textContent=A[rc].nombre; sel.appendChild(o); });
+      Object.keys(A).forEach(rc=>{ const o=document.createElement('option'); o.value=rc; o.textContent=`${rc} · ${A[rc].nombre}`; sel.appendChild(o); });
       // autoseleccionar si solo hay una receta
       const keys=Object.keys(A); if(keys.length===1){ sel.value=keys[0]; }
     }
