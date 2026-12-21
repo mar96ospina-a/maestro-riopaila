@@ -228,7 +228,7 @@
     const fmtHa = n => (Math.round(n*100)/100).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
     const num = v => { const x = parseFloat(String(v).replace(',','.')); return isFinite(x)?x:0; };
 
-    let SALDO=0, TIPO='Completa', LABOR='', APROBADO=false, TIENE591=false, ULT591=null;
+    let SALDO=0, TIPO='Completa', LABOR='', APROBADO=false, TIENE591=false, ULT591=null, ESPLANTILLA=false;
 
     async function loadCSV(file){
       const r = await fetch(file + '?v=' + Date.now());
@@ -257,7 +257,7 @@
         // recetas: ACT;ACT_DESC;UM_ACT;RECETA;RECETA_NOMBRE;N_ORD;RECURSO;DESC_RECURSO;UM_REC;DOSIS_KGHA
         rl.slice(1).forEach(c=>{ const a=(c[0]||'').trim(), rc=(c[3]||'').trim(); if(!a||!rc)return;
           const A=REC[a]=REC[a]||{};
-          const R=A[rc]=A[rc]||{ nombre:(c[4]||'').trim()||('Receta '+rc), lineas:[] };
+          const R=A[rc]=A[rc]||{ nombre:(c[4]||'').trim()||('Receta '+rc), tipo:(c[10]||'').trim(), lineas:[] };
           if((c[6]||'').trim()) R.lineas.push({ recurso:c[6].trim(), desc:(c[7]||'').trim(), um:(c[8]||'KG').trim(), dosis:num(c[9]) }); });
         $('#dlSuertes').innerHTML=Object.keys(MAE).sort().map(k=>`<option value="${k}">`).join('');
         $('#dlLabores').innerHTML=Object.keys(ACTS).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
@@ -278,9 +278,13 @@
     function poblarRecetas(cod){
       const sel=$('#fReceta'); sel.innerHTML='<option value="">Selecciona…</option>';
       const A=REC[cod]||{};
-      Object.keys(A).forEach(rc=>{ const o=document.createElement('option'); o.value=rc; o.textContent=`${rc} · ${A[rc].nombre}`; sel.appendChild(o); });
-      // autoseleccionar si solo hay una receta
-      const keys=Object.keys(A); if(keys.length===1){ sel.value=keys[0]; }
+      // filtrar por soca/plantilla: una receta con tipo solo aplica a su tipo de caña
+      const vis=Object.keys(A).filter(rc=>{ const t=A[rc].tipo;
+        if(t==='PLANTILLA' && !ESPLANTILLA) return false;
+        if(t==='SOCA' && ESPLANTILLA) return false;
+        return true; });
+      vis.forEach(rc=>{ const o=document.createElement('option'); o.value=rc; o.textContent=`${rc} · ${A[rc].nombre}`; sel.appendChild(o); });
+      if(vis.length===1){ sel.value=vis[0]; }
     }
 
     function setTipo(t){
@@ -336,10 +340,13 @@
       const retir=act.reduce((a,x)=>a+x.area,0); const neta=m.area; SALDO=Math.max(0, neta-retir);
       TIENE591 = act.length>0; ULT591 = act.length ? act.map(x=>x.fecha).sort((a,b)=>b-a)[0] : null;
 
+      // plantilla (corte 1) vs soca (corte >= 2)
+      ESPLANTILLA = (parseInt(m.nc,10)||0) <= 1;
       // receta (si la labor lleva insumo)
       const tieneRec = !!REC[cod];
       $('#recetaWrap').classList.toggle('hidden', !tieneRec);
-      $('#recetaLbl').textContent = (cod==='593'?'Insumo del refuerzo':'Receta');
+      $('#recetaLbl').textContent = cod==='593' ? 'Insumo del refuerzo'
+        : (cod==='591' ? `Receta · ${ESPLANTILLA?'PLANTILLA':'SOCA'} (corte ${m.nc})` : 'Receta');
       if(tieneRec) poblarRecetas(cod); else $('#fReceta').innerHTML='';
 
       // reglas especiales
