@@ -200,39 +200,29 @@
       display: block;
     }
 
-    /* --- Despliegue de sub-opciones bajo "Maestro", "Contratos" y "Solicitudes" (grid-rows 0fr→1fr) --- */
-    #empresas,
-    #contratosEmp,
-    #solicitudesSub {
+    /* --- Acordeón de sub-opciones por empresa (grid-rows 0fr→1fr) --- */
+    .sub-accordion {
       display: grid;
       grid-template-rows: 0fr;
       opacity: 0;
       transition: grid-template-rows .35s cubic-bezier(.2, .8, .2, 1), opacity .3s, margin .35s;
     }
 
-    #empresas.open,
-    #contratosEmp.open,
-    #solicitudesSub.open {
+    .sub-accordion.open {
       grid-template-rows: 1fr;
       opacity: 1;
       margin-top: .25rem;
     }
 
-    #empresas > div,
-    #contratosEmp > div,
-    #solicitudesSub > div {
+    .sub-accordion > div {
       overflow: hidden;
     }
 
-    #btnMaestro .chev,
-    #btnContratos .chev,
-    #btnSolicitudes .chev {
+    .acc-btn .chev {
       transition: transform .3s cubic-bezier(.2, .8, .2, 1);
     }
 
-    #btnMaestro.open .chev,
-    #btnContratos.open .chev,
-    #btnSolicitudes.open .chev {
+    .acc-btn.open .chev {
       transform: rotate(90deg);
     }
   </style>
@@ -319,161 +309,163 @@
     <!-- Menú principal: Maestro (despliega empresas) + Contratos -->
     <div class="animate-float-in animate-delay-300 w-full flex flex-col gap-4">
 
-      <!-- Maestro → despliega Riopaila + Castilla -->
-      <button id="btnMaestro" onclick="toggleMaestro()" data-ai-action="open-maestro"
-        aria-expanded="false" aria-controls="empresas"
-        class="group relative w-full h-20 glass-button rounded-2xl overflow-hidden flex items-center px-4 gap-4">
-        <span
-          class="w-14 h-14 flex items-center justify-center bg-teal-500/15 rounded-xl shrink-0 ring-1 ring-teal-400/20 text-teal-300">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2" />
-            <path d="M3 9h18M3 14h18M9 4v16" />
-          </svg>
+      <!-- RIOPAILA → sus módulos -->
+      <button id="btnRiop" onclick="toggleEmp('riop')" data-ai-action="open-riopaila"
+        aria-expanded="false" aria-controls="riopSub"
+        class="acc-btn group relative w-full h-20 glass-button rounded-2xl overflow-hidden flex items-center px-4 gap-4">
+        <span class="w-14 h-14 flex items-center justify-center bg-slate-800 rounded-xl shrink-0 shadow-md ring-1 ring-white/10">
+          <img src="logo-riopaila.png" alt="Logo Riopaila Agrícola" class="w-10 h-10 object-contain">
         </span>
         <span class="flex flex-col items-start mr-auto">
-          <span class="text-white font-bold text-lg leading-tight">Maestro</span>
-          <span class="text-slate-400 text-xs">Suertes por empresa</span>
+          <span class="text-white font-bold text-lg leading-tight">Riopaila</span>
+          <span class="text-slate-400 text-xs">Agrícola S.A.</span>
         </span>
         <span class="chev material-symbols-outlined text-white/40">chevron_right</span>
       </button>
 
-      <!-- Empresas (se despliegan al dar clic en Maestro) -->
-      <div id="empresas">
+      <div id="riopSub" class="sub-accordion">
         <div class="flex flex-col gap-3 pl-3 border-l border-white/10">
-          <!-- Riopaila → solo suertes RIOP -->
-          <button onclick="window.location.href='maestro.html?empresa=RIOP'" data-ai-action="open-riopaila"
-            class="group relative w-full h-16 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
-            <span
-              class="w-11 h-11 flex items-center justify-center bg-slate-800 rounded-lg shrink-0 shadow-md ring-1 ring-white/10">
-              <img src="logo-riopaila.png" alt="Logo Riopaila Agrícola" class="w-9 h-9 object-contain">
+          <button onclick="location.href='maestro.html?empresa=RIOP'" data-ai-action="riop-maestro"
+            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
+            <span class="w-9 h-9 flex items-center justify-center bg-teal-500/15 rounded-lg shrink-0 ring-1 ring-teal-400/20 text-teal-300">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>
             </span>
             <span class="flex flex-col items-start mr-auto">
-              <span class="text-white font-bold text-base leading-tight">Riopaila</span>
-              <span class="text-slate-400 text-xs">Agrícola S.A.</span>
+              <span class="text-white font-semibold text-base leading-tight">Maestro</span>
+              <span class="text-slate-500 text-xs">Suertes del cultivo</span>
             </span>
-            <span
-              class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
+            <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
           </button>
-
-          <!-- Castilla → suertes CAST + CAUC -->
-          <button onclick="window.location.href='maestro.html?empresa=CAST,CAUC'" data-ai-action="open-castilla"
-            class="group relative w-full h-16 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
-            <span
-              class="w-11 h-11 flex items-center justify-center bg-slate-800 rounded-lg shrink-0 shadow-md ring-1 ring-white/10">
-              <img src="logo-castilla.png" alt="Logo Castilla Agrícola" class="w-9 h-9 object-contain">
+          <button onclick="location.href='maestro.html?view=contratos&cemp=Riopaila'" data-ai-action="riop-contratos"
+            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
+            <span class="w-9 h-9 flex items-center justify-center bg-sky-500/15 rounded-lg shrink-0 ring-1 ring-sky-400/20 text-sky-300">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
             </span>
             <span class="flex flex-col items-start mr-auto">
-              <span class="text-white font-bold text-base leading-tight">Castilla</span>
-              <span class="text-slate-400 text-xs">Agrícola</span>
+              <span class="text-white font-semibold text-base leading-tight">Contratos</span>
+              <span class="text-slate-500 text-xs">Recursos y tarifas</span>
             </span>
-            <span
-              class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Contratos → despliega las 4 empresas (snapshot de contratos CMA activos) -->
-      <button id="btnContratos" onclick="toggleContratos()" data-ai-action="open-contratos"
-        aria-expanded="false" aria-controls="contratosEmp"
-        class="group relative w-full h-20 glass-button rounded-2xl overflow-hidden flex items-center px-4 gap-4">
-        <span
-          class="w-14 h-14 flex items-center justify-center bg-sky-500/15 rounded-xl shrink-0 ring-1 ring-sky-400/20 text-sky-300">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-            <path d="M14 3v5h5" />
-            <path d="M9 13h6M9 17h6" />
-          </svg>
-        </span>
-        <span class="flex flex-col items-start mr-auto">
-          <span class="text-white font-bold text-lg leading-tight">Contratos</span>
-          <span class="text-slate-400 text-xs">Recursos y tarifas por empresa</span>
-        </span>
-        <span class="chev material-symbols-outlined text-white/40">chevron_right</span>
-      </button>
-
-      <!-- Empresas de contratos (se despliegan al dar clic en Contratos) -->
-      <div id="contratosEmp">
-        <div class="flex flex-col gap-3 pl-3 border-l border-white/10">
-          <button onclick="window.location.href='maestro.html?view=contratos&cemp=Riopaila'" data-ai-action="contratos-riopaila"
-            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
-            <span class="w-9 h-9 flex items-center justify-center bg-sky-500/15 rounded-lg shrink-0 ring-1 ring-sky-400/20 text-sky-300 font-bold text-sm">R</span>
-            <span class="text-white font-semibold text-base mr-auto">Riopaila</span>
             <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
           </button>
-          <button onclick="window.location.href='maestro.html?view=contratos&cemp=Castilla'" data-ai-action="contratos-castilla"
-            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
-            <span class="w-9 h-9 flex items-center justify-center bg-sky-500/15 rounded-lg shrink-0 ring-1 ring-sky-400/20 text-sky-300 font-bold text-sm">C</span>
-            <span class="text-white font-semibold text-base mr-auto">Castilla</span>
-            <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
-          </button>
-          <button onclick="window.location.href='maestro.html?view=contratos&cemp=Bengala'" data-ai-action="contratos-bengala"
-            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
-            <span class="w-9 h-9 flex items-center justify-center bg-sky-500/15 rounded-lg shrink-0 ring-1 ring-sky-400/20 text-sky-300 font-bold text-sm">B</span>
-            <span class="text-white font-semibold text-base mr-auto">Bengala</span>
-            <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
-          </button>
-          <button onclick="window.location.href='maestro.html?view=contratos&cemp=Cauca%20Grande'" data-ai-action="contratos-caucagrande"
-            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
-            <span class="w-9 h-9 flex items-center justify-center bg-sky-500/15 rounded-lg shrink-0 ring-1 ring-sky-400/20 text-sky-300 font-bold text-sm">CG</span>
-            <span class="text-white font-semibold text-base mr-auto">Cauca Grande</span>
-            <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Solicitudes → despliega Boletas + Ordenes -->
-      <button id="btnSolicitudes" onclick="toggleSolicitudes()" data-ai-action="open-solicitudes"
-        aria-expanded="false" aria-controls="solicitudesSub"
-        class="group relative w-full h-20 glass-button rounded-2xl overflow-hidden flex items-center px-4 gap-4">
-        <span
-          class="w-14 h-14 flex items-center justify-center bg-amber-500/15 rounded-xl shrink-0 ring-1 ring-amber-400/20 text-amber-300">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <path d="M14 2v6h6" />
-            <path d="M9 13h6M9 17h3" />
-          </svg>
-        </span>
-        <span class="flex flex-col items-start mr-auto">
-          <span class="text-white font-bold text-lg leading-tight">Solicitudes</span>
-          <span class="text-slate-400 text-xs">Boletas · Órdenes</span>
-        </span>
-        <span class="chev material-symbols-outlined text-white/40">chevron_right</span>
-      </button>
-
-      <!-- Sub-opciones de Solicitudes (se despliegan al dar clic en Solicitudes) -->
-      <div id="solicitudesSub">
-        <div class="flex flex-col gap-3 pl-3 border-l border-white/10">
-          <!-- Boletas → consulta de saldo 591 -->
-          <button onclick="location.href='boletas.html'" data-ai-action="solicitudes-boletas"
+          <button onclick="location.href='boletas.html?empresa=RIOP'" data-ai-action="riop-boletas"
             class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
             <span class="w-9 h-9 flex items-center justify-center bg-amber-500/15 rounded-lg shrink-0 ring-1 ring-amber-400/20 text-amber-300">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z" />
-                <path d="M8 8h8M8 12h8M8 16h5" />
-              </svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
             </span>
             <span class="flex flex-col items-start mr-auto">
               <span class="text-white font-semibold text-base leading-tight">Boletas</span>
-              <span class="text-slate-500 text-xs">Saldo de insumo 591</span>
+              <span class="text-slate-500 text-xs">Saldo de insumo · solicitudes</span>
             </span>
             <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
           </button>
-          <!-- Ordenes → ordenes.html -->
-          <button onclick="window.location.href='ordenes.html'" data-ai-action="solicitudes-ordenes"
+          <button onclick="location.href='ordenes.html?empresa=RIOP'" data-ai-action="riop-ordenes"
             class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
             <span class="w-9 h-9 flex items-center justify-center bg-amber-500/15 rounded-lg shrink-0 ring-1 ring-amber-400/20 text-amber-300">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="8" y="2" width="8" height="4" rx="1" />
-                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                <path d="M9 12h6M9 16h4" />
-              </svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
             </span>
             <span class="flex flex-col items-start mr-auto">
               <span class="text-white font-semibold text-base leading-tight">Órdenes</span>
-              <span class="text-slate-400 text-xs">Generación de órdenes</span>
+              <span class="text-slate-500 text-xs">Generación de órdenes</span>
+            </span>
+            <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CASTILLA → sus módulos -->
+      <button id="btnCast" onclick="toggleEmp('cast')" data-ai-action="open-castilla"
+        aria-expanded="false" aria-controls="castSub"
+        class="acc-btn group relative w-full h-20 glass-button rounded-2xl overflow-hidden flex items-center px-4 gap-4">
+        <span class="w-14 h-14 flex items-center justify-center bg-slate-800 rounded-xl shrink-0 shadow-md ring-1 ring-white/10">
+          <img src="logo-castilla.png" alt="Logo Castilla Agrícola" class="w-10 h-10 object-contain">
+        </span>
+        <span class="flex flex-col items-start mr-auto">
+          <span class="text-white font-bold text-lg leading-tight">Castilla</span>
+          <span class="text-slate-400 text-xs">Agrícola</span>
+        </span>
+        <span class="chev material-symbols-outlined text-white/40">chevron_right</span>
+      </button>
+
+      <div id="castSub" class="sub-accordion">
+        <div class="flex flex-col gap-3 pl-3 border-l border-white/10">
+          <button onclick="location.href='maestro.html?empresa=CAST,CAUC'" data-ai-action="cast-maestro"
+            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
+            <span class="w-9 h-9 flex items-center justify-center bg-teal-500/15 rounded-lg shrink-0 ring-1 ring-teal-400/20 text-teal-300">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>
+            </span>
+            <span class="flex flex-col items-start mr-auto">
+              <span class="text-white font-semibold text-base leading-tight">Maestro</span>
+              <span class="text-slate-500 text-xs">Suertes del cultivo</span>
+            </span>
+            <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
+          </button>
+          <button onclick="location.href='maestro.html?view=contratos&cemp=Castilla'" data-ai-action="cast-contratos"
+            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
+            <span class="w-9 h-9 flex items-center justify-center bg-sky-500/15 rounded-lg shrink-0 ring-1 ring-sky-400/20 text-sky-300">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+            </span>
+            <span class="flex flex-col items-start mr-auto">
+              <span class="text-white font-semibold text-base leading-tight">Contratos</span>
+              <span class="text-slate-500 text-xs">Recursos y tarifas</span>
+            </span>
+            <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
+          </button>
+          <button onclick="location.href='boletas.html?empresa=CAST,CAUC'" data-ai-action="cast-boletas"
+            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
+            <span class="w-9 h-9 flex items-center justify-center bg-amber-500/15 rounded-lg shrink-0 ring-1 ring-amber-400/20 text-amber-300">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+            </span>
+            <span class="flex flex-col items-start mr-auto">
+              <span class="text-white font-semibold text-base leading-tight">Boletas</span>
+              <span class="text-slate-500 text-xs">Saldo de insumo · solicitudes</span>
+            </span>
+            <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
+          </button>
+          <button onclick="location.href='ordenes.html?empresa=CAST,CAUC'" data-ai-action="cast-ordenes"
+            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
+            <span class="w-9 h-9 flex items-center justify-center bg-amber-500/15 rounded-lg shrink-0 ring-1 ring-amber-400/20 text-amber-300">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
+            </span>
+            <span class="flex flex-col items-start mr-auto">
+              <span class="text-white font-semibold text-base leading-tight">Órdenes</span>
+              <span class="text-slate-500 text-xs">Generación de órdenes</span>
+            </span>
+            <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- OTRAS EMPRESAS (solo contratos) -->
+      <button id="btnOtros" onclick="toggleEmp('otros')" data-ai-action="open-otros"
+        aria-expanded="false" aria-controls="otrosSub"
+        class="acc-btn group relative w-full h-16 glass-button rounded-2xl overflow-hidden flex items-center px-4 gap-4">
+        <span class="w-11 h-11 flex items-center justify-center bg-sky-500/15 rounded-xl shrink-0 ring-1 ring-sky-400/20 text-sky-300">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M6 21V7l6-4 6 4v14"/><path d="M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01"/></svg>
+        </span>
+        <span class="flex flex-col items-start mr-auto">
+          <span class="text-white font-bold text-base leading-tight">Otras empresas</span>
+          <span class="text-slate-400 text-xs">Solo contratos</span>
+        </span>
+        <span class="chev material-symbols-outlined text-white/40">chevron_right</span>
+      </button>
+
+      <div id="otrosSub" class="sub-accordion">
+        <div class="flex flex-col gap-3 pl-3 border-l border-white/10">
+          <button onclick="location.href='maestro.html?view=contratos&cemp=Bengala'" data-ai-action="contratos-bengala"
+            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
+            <span class="w-9 h-9 flex items-center justify-center bg-sky-500/15 rounded-lg shrink-0 ring-1 ring-sky-400/20 text-sky-300 font-bold text-sm">B</span>
+            <span class="flex flex-col items-start mr-auto">
+              <span class="text-white font-semibold text-base leading-tight">Bengala</span>
+              <span class="text-slate-500 text-xs">Contratos</span>
+            </span>
+            <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
+          </button>
+          <button onclick="location.href='maestro.html?view=contratos&cemp=Cauca%20Grande'" data-ai-action="contratos-caucagrande"
+            class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
+            <span class="w-9 h-9 flex items-center justify-center bg-sky-500/15 rounded-lg shrink-0 ring-1 ring-sky-400/20 text-sky-300 font-bold text-sm">CG</span>
+            <span class="flex flex-col items-start mr-auto">
+              <span class="text-white font-semibold text-base leading-tight">Cauca Grande</span>
+              <span class="text-slate-500 text-xs">Contratos</span>
             </span>
             <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
           </button>
@@ -718,58 +710,26 @@
     }
 
     // ==============================
-    // 🗂️ MENÚ: Maestro / Contratos
+    // 🗂️ MENÚ: empresa primero (Riopaila / Castilla / Otras)
     // ==============================
-    // Maestro despliega las dos empresas debajo; cada empresa navega como antes.
-    function toggleMaestro() {
-      const btn = document.getElementById('btnMaestro');
-      const emp = document.getElementById('empresas');
-      const abierto = emp.classList.toggle('open');
-      btn.classList.toggle('open', abierto);
-      btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
-      // Al abrir uno, cierra los otros para no apilar listas largas.
-      if (abierto) { cerrarContratos(); cerrarSolicitudes(); }
-    }
-
-    // Contratos despliega las 4 empresas; cada una abre maestro.html?view=contratos&cemp=...
-    function toggleContratos() {
-      const btn = document.getElementById('btnContratos');
-      const emp = document.getElementById('contratosEmp');
-      const abierto = emp.classList.toggle('open');
-      btn.classList.toggle('open', abierto);
-      btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
-      if (abierto) { cerrarMaestro(); cerrarSolicitudes(); }
-    }
-
-    // Solicitudes despliega Boletas + Ordenes.
-    function toggleSolicitudes() {
-      const btn = document.getElementById('btnSolicitudes');
-      const emp = document.getElementById('solicitudesSub');
-      const abierto = emp.classList.toggle('open');
-      btn.classList.toggle('open', abierto);
-      btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
-      if (abierto) { cerrarMaestro(); cerrarContratos(); }
-    }
-
-    function cerrarSolicitudes() {
-      const btn = document.getElementById('btnSolicitudes');
-      const emp = document.getElementById('solicitudesSub');
-      if (emp) emp.classList.remove('open');
-      if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
-    }
-
-    function cerrarMaestro() {
-      const btn = document.getElementById('btnMaestro');
-      const emp = document.getElementById('empresas');
-      if (emp) emp.classList.remove('open');
-      if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
-    }
-
-    function cerrarContratos() {
-      const btn = document.getElementById('btnContratos');
-      const emp = document.getElementById('contratosEmp');
-      if (emp) emp.classList.remove('open');
-      if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+    // Cada empresa despliega sus módulos (Maestro, Contratos, Boletas, Órdenes).
+    // Al abrir una, cierra las demás para no apilar listas largas.
+    function toggleEmp(key) {
+      const mapa = { riop: 'btnRiop', cast: 'btnCast', otros: 'btnOtros' };
+      Object.keys(mapa).forEach(k => {
+        const btn = document.getElementById(mapa[k]);
+        const sub = document.getElementById(k + 'Sub');
+        if (!btn || !sub) return;
+        if (k === key) {
+          const abierto = sub.classList.toggle('open');
+          btn.classList.toggle('open', abierto);
+          btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+        } else {
+          sub.classList.remove('open');
+          btn.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
     }
 
     // INIT
