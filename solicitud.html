@@ -41,8 +41,6 @@
     ::-webkit-scrollbar { height: 8px; width: 8px; }
     ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
     .bar-track { background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
-    .seg-on { background: rgba(245,158,11,0.22); color: #fde68a; font-weight: 600; }
-    .seg-off { color: #94a3b8; }
   </style>
 </head>
 
@@ -61,7 +59,7 @@
       </span>
       <div class="mr-auto min-w-0">
         <h1 class="text-white font-bold text-base leading-tight truncate">Solicitud de Boleta de Aplicación</h1>
-        <p id="subT" class="text-slate-400 text-xs leading-tight">Selecciona la labor y la suerte</p>
+        <p id="subT" class="text-slate-400 text-xs leading-tight">Busca la suerte y elige la labor</p>
       </div>
       <span id="loadState" class="text-xs text-slate-500 shrink-0 hidden sm:block">Cargando…</span>
     </div>
@@ -82,17 +80,7 @@
       </label>
     </section>
 
-    <!-- Labor a solicitar -->
-    <section class="glass rounded-2xl p-4 mb-4">
-      <span class="text-[11px] uppercase tracking-wide text-slate-400 block mb-1.5">Labor a solicitar</span>
-      <div class="inline-flex rounded-lg overflow-hidden border border-white/15">
-        <button type="button" id="labor591" class="px-4 py-2 text-sm">591 · Abono aporque</button>
-        <button type="button" id="labor593" class="px-4 py-2 text-sm border-l border-white/15">593 · Refuerzo</button>
-      </div>
-      <p id="laborNota" class="text-[11px] text-slate-500 mt-1.5"></p>
-    </section>
-
-    <!-- Suerte + datos del maestro -->
+    <!-- Suerte + Labor -->
     <section class="glass rounded-2xl p-4 mb-4">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <label class="flex flex-col gap-1 col-span-2 sm:col-span-2">
@@ -109,7 +97,13 @@
           <input id="fEdad" class="fld ro rounded-lg px-3 py-2 text-sm" placeholder="—" readonly>
         </label>
       </div>
-      <p id="chipSuerte" class="text-xs text-slate-500 mt-2"></p>
+      <p id="chipSuerte" class="text-xs text-slate-500 mt-2 mb-3"></p>
+      <label class="flex flex-col gap-1">
+        <span class="text-[11px] uppercase tracking-wide text-slate-400">Labor a realizar</span>
+        <input id="fLabor" list="dlLabores" class="fld rounded-lg px-3 py-2 text-sm font-semibold" placeholder="Busca por código o nombre (ej. 620, riego, control)" autocomplete="off">
+        <datalist id="dlLabores"></datalist>
+      </label>
+      <p id="laborNota" class="text-[11px] text-slate-500 mt-1.5"></p>
     </section>
 
     <!-- Saldo del corte (591) -->
@@ -137,24 +131,24 @@
       <p id="prev591Nota" class="text-[11px] text-slate-500 mt-1.5"></p>
     </section>
 
-    <!-- Receta / insumo -->
+    <!-- Actividad / receta / insumo -->
     <section id="recetaBox" class="glass rounded-2xl p-4 mb-4 hidden">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
         <label class="flex flex-col gap-1">
           <span class="text-[11px] uppercase tracking-wide text-slate-400">Cód. Actividad</span>
-          <input id="fActividad" class="fld ro rounded-lg px-3 py-2 text-sm" value="591" readonly>
+          <input id="fActividad" class="fld ro rounded-lg px-3 py-2 text-sm" readonly>
         </label>
         <label class="flex flex-col gap-1 col-span-2">
           <span class="text-[11px] uppercase tracking-wide text-slate-500">Descr. Actividad</span>
-          <input id="fDescAct" class="fld ro rounded-lg px-3 py-2 text-sm" value="ABONO APORQUE - APLIC. UNICA" readonly>
+          <input id="fDescAct" class="fld ro rounded-lg px-3 py-2 text-sm" readonly>
         </label>
         <label class="flex flex-col gap-1">
           <span class="text-[11px] uppercase tracking-wide text-slate-500">UM Act.</span>
-          <input id="fUmAct" class="fld ro rounded-lg px-3 py-2 text-sm" value="HA" readonly>
+          <input id="fUmAct" class="fld ro rounded-lg px-3 py-2 text-sm" readonly>
         </label>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <label class="flex flex-col gap-1 col-span-2 sm:col-span-3">
+        <label id="recetaWrap" class="flex flex-col gap-1 col-span-2 sm:col-span-3">
           <span id="recetaLbl" class="text-[11px] uppercase tracking-wide text-slate-400">Receta</span>
           <select id="fReceta" class="fld rounded-lg px-3 py-2 text-sm">
             <option value="">Selecciona…</option>
@@ -165,7 +159,7 @@
           <input id="fAreaApl" type="number" step="0.01" min="0" class="fld rounded-lg px-3 py-2 text-sm" placeholder="0">
         </label>
       </div>
-      <div id="tipoWrap" class="mt-3">
+      <div id="tipoWrap" class="mt-3 hidden">
         <span class="text-[11px] uppercase tracking-wide text-slate-400 block mb-1.5">Tipo de fertilización</span>
         <div class="inline-flex rounded-lg overflow-hidden border border-white/15">
           <button type="button" id="tipoCompleta" class="px-5 py-2 text-sm">Completa</button>
@@ -179,7 +173,7 @@
     <section id="insumoBox" class="glass rounded-2xl p-4 mb-4 hidden">
       <h2 class="text-sm font-semibold text-white mb-3">Insumos a solicitar</h2>
       <div id="insumoLineas" class="flex flex-col gap-3"></div>
-      <p class="text-[11px] text-slate-500 mt-3">La cantidad la decides tú. La sugerencia es la dosis estándar × área, respetando el % de cada insumo.</p>
+      <p class="text-[11px] text-slate-500 mt-3">La cantidad la decides tú. La sugerencia es la dosis estándar × área.</p>
     </section>
 
     <!-- Aprobación del Director de Campo (593) -->
@@ -222,7 +216,7 @@
     </section>
 
     <section id="empty" class="glass rounded-2xl p-8 text-center text-slate-500 text-sm">
-      Elige la labor y escribe una suerte para iniciar la solicitud.
+      Escribe una suerte y elige la labor para iniciar la solicitud.
     </section>
 
     <p class="text-center text-[10px] text-slate-600 mt-4">AMBIENTE DE PRUEBAS · la boleta real se genera en Simple Agri</p>
@@ -230,12 +224,11 @@
 
   <script>
     const $ = s => document.querySelector(s);
-    const MAE = {}, BOL = {}, REC = { '591': {}, '593': {} };
+    const MAE = {}, BOL = {}, ACTS = {}, REC = {};
     const fmtHa = n => (Math.round(n*100)/100).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
     const num = v => { const x = parseFloat(String(v).replace(',','.')); return isFinite(x)?x:0; };
-    const ACT = { '591':{cod:'591',desc:'ABONO APORQUE - APLIC. UNICA'}, '593':{cod:'593',desc:'REFUERZO NUTRICIONAL'} };
 
-    let SALDO=0, TIPO='Completa', LABOR='591', APROBADO=false, TIENE591=false, ULT591=null;
+    let SALDO=0, TIPO='Completa', LABOR='', APROBADO=false, TIENE591=false, ULT591=null;
 
     async function loadCSV(file){
       const r = await fetch(file + '?v=' + Date.now());
@@ -250,53 +243,44 @@
       const p=s.split('/'); if(p.length===3){ const d=+p[0],m=+p[1],y=+p[2]; if(y) return new Date(y,m-1,d); }
       return null;
     }
-    function cargarRecetas(rows, destino){
-      rows.slice(1).forEach(c=>{ const cod=(c[0]||'').trim(); if(!cod)return;
-        const r=destino[cod]=destino[cod]||{nombre:(c[1]||'').trim(), lineas:[]};
-        if((c[2]||'').trim()) r.lineas.push({ recurso:c[2].trim(), desc:(c[3]||'').trim(), um:(c[4]||'KG').trim(), pct:num(c[5]), dosis:num(c[6]) }); });
-    }
 
     async function init(){
       try{
-        const [m,b,r5,r9] = await Promise.all([loadCSV('maestro.csv'), loadCSV('boletas_591.csv'), loadCSV('recetas_591.csv'), loadCSV('recetas_593.csv')]);
+        const [m,b,ac,rl] = await Promise.all([loadCSV('maestro.csv'), loadCSV('boletas_591.csv'), loadCSV('actividades.csv'), loadCSV('recetas_labores.csv')]);
         m.slice(1).forEach(c=>{ if(!c[0])return;
           MAE[c[0].trim()]={ area:num(c[3]), edad:c[4]||'', ult:parseFecha(c[9]||''), nc:(c[10]||'').trim(), tecnico:(c[18]||'').trim(), empresa:(c[20]||'').trim() }; });
         b.slice(1).forEach(c=>{ const s=(c[0]||'').trim(); if(!s)return;
           (BOL[s]=BOL[s]||[]).push({ fecha:parseFecha(c[1]), area:num(c[4]) }); });
-        cargarRecetas(r5, REC['591']); cargarRecetas(r9, REC['593']);
+        // actividades: COD;DESC;UM;TIENE_RECETA
+        ac.slice(1).forEach(c=>{ const cod=(c[0]||'').trim(); if(!cod)return;
+          ACTS[cod]={ desc:(c[1]||'').trim(), um:(c[2]||'HA').trim(), rec:(c[3]||'0').trim()==='1' }; });
+        // recetas: ACT;ACT_DESC;UM_ACT;RECETA;RECETA_NOMBRE;N_ORD;RECURSO;DESC_RECURSO;UM_REC;DOSIS_KGHA
+        rl.slice(1).forEach(c=>{ const a=(c[0]||'').trim(), rc=(c[3]||'').trim(); if(!a||!rc)return;
+          const A=REC[a]=REC[a]||{};
+          const R=A[rc]=A[rc]||{ nombre:(c[4]||'').trim()||('Receta '+rc), lineas:[] };
+          if((c[6]||'').trim()) R.lineas.push({ recurso:c[6].trim(), desc:(c[7]||'').trim(), um:(c[8]||'KG').trim(), dosis:num(c[9]) }); });
         $('#dlSuertes').innerHTML=Object.keys(MAE).sort().map(k=>`<option value="${k}">`).join('');
+        $('#dlLabores').innerHTML=Object.keys(ACTS).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
+          .map(k=>`<option value="${k} · ${ACTS[k].desc}">`).join('');
         const tec=[...new Set(Object.values(MAE).map(x=>x.tecnico).filter(Boolean))].sort();
         $('#dlTecnicos').innerHTML=tec.map(t=>`<option value="${t}">`).join('');
-        $('#loadState').textContent=`${Object.keys(MAE).length} suertes · 591/593`;
+        $('#loadState').textContent=`${Object.keys(MAE).length} suertes · ${Object.keys(ACTS).length} labores`;
         $('#loadState').classList.replace('text-slate-500','text-emerald-400');
         const sp=new URLSearchParams(location.search);
-        setLabor((sp.get('labor')==='593')?'593':'591');
-        const q=sp.get('suerte'); if(q){ $('#fSuerte').value=q.trim(); }
-        onSuerte();
+        const q=sp.get('suerte'); if(q) $('#fSuerte').value=q.trim();
+        const ql=sp.get('labor'); if(ql && ACTS[ql]) $('#fLabor').value=`${ql} · ${ACTS[ql].desc}`;
+        onChange();
       }catch(e){ $('#loadState').textContent='Error: '+e.message; $('#loadState').classList.replace('text-slate-500','text-rose-400'); }
     }
 
-    function poblarRecetas(){
+    const laborCod = () => { const v=$('#fLabor').value.trim(); const c=v.split('·')[0].trim(); return ACTS[c]?c:''; };
+
+    function poblarRecetas(cod){
       const sel=$('#fReceta'); sel.innerHTML='<option value="">Selecciona…</option>';
-      Object.keys(REC[LABOR]).forEach(cod=>{ const r=REC[LABOR][cod];
-        const o=document.createElement('option'); o.value=cod;
-        o.textContent=`${cod} · ${r.nombre}` + (r.lineas.length?'':' (pendiente)');
-        if(!r.lineas.length) o.disabled=true; sel.appendChild(o); });
-    }
-    function setLabor(l){
-      LABOR=l; APROBADO=false;
-      $('#labor591').className = 'px-4 py-2 text-sm ' + (l==='591'?'seg-on':'seg-off');
-      $('#labor593').className = 'px-4 py-2 text-sm border-l border-white/15 ' + (l==='593'?'seg-on':'seg-off');
-      $('#fActividad').value=ACT[l].cod; $('#fDescAct').value=ACT[l].desc;
-      $('#recetaLbl').textContent = l==='593' ? 'Insumo del refuerzo' : 'Receta';
-      $('#subT').textContent = l==='593' ? 'Refuerzo nutricional · requiere 591 previa y aprobación' : 'Abono aporque · aplicación única';
-      $('#tipoWrap').classList.toggle('hidden', l!=='591');       // Completa/Parcial solo 591
-      $('#aprobBox').classList.toggle('hidden', l!=='593');       // aprobación solo 593
-      $('#laborNota').textContent = l==='593'
-        ? 'La 593 es un refuerzo: exige que la suerte ya tenga la 591 del corte y aprobación del director.'
-        : 'Fertilización principal del corte (una sola aplicación).';
-      poblarRecetas();
-      onSuerte();
+      const A=REC[cod]||{};
+      Object.keys(A).forEach(rc=>{ const o=document.createElement('option'); o.value=rc; o.textContent=A[rc].nombre; sel.appendChild(o); });
+      // autoseleccionar si solo hay una receta
+      const keys=Object.keys(A); if(keys.length===1){ sel.value=keys[0]; }
     }
 
     function setTipo(t){
@@ -323,25 +307,46 @@
       $('#tipoNota').className='text-[11px] text-amber-300/90 mt-1.5';
     }
 
-    function onSuerte(){
-      const s=$('#fSuerte').value.trim(); const m=MAE[s];
-      ['saldoBox','estado593','recetaBox','insumoBox','finBox'].forEach(id=>$('#'+id).classList.add('hidden'));
-      if(!s){ $('#empty').classList.remove('hidden'); $('#chipSuerte').textContent=''; $('#fArea').value=''; $('#fEdad').value=''; pintarAprob(); return; }
-      if(!m){ $('#empty').classList.remove('hidden'); $('#chipSuerte').textContent='Suerte no encontrada en el maestro'; $('#chipSuerte').className='text-xs text-rose-400 mt-2'; $('#fArea').value=''; $('#fEdad').value=''; pintarAprob(); return; }
-      $('#empty').classList.add('hidden');
-      $('#fArea').value=fmtHa(m.area); $('#fEdad').value=m.edad;
-      $('#chipSuerte').className='text-xs text-emerald-400 mt-2';
-      $('#chipSuerte').textContent=`${m.empresa}${m.tecnico?' · '+m.tecnico:''} · corte ${m.nc}`;
-      if(m.tecnico && !$('#hTecnico').value) $('#hTecnico').value=m.tecnico;
+    // cambia cuando cambia suerte o labor
+    function onChange(){
+      const s=$('#fSuerte').value.trim(); const m=MAE[s]; const cod=laborCod();
+      LABOR=cod; APROBADO=false;
+      ['saldoBox','estado593','recetaBox','insumoBox','aprobBox','finBox'].forEach(id=>$('#'+id).classList.add('hidden'));
+      // datos de suerte
+      if(!s || !m){ $('#fArea').value=''; $('#fEdad').value=''; }
+      if(s && !m){ $('#chipSuerte').textContent='Suerte no encontrada en el maestro'; $('#chipSuerte').className='text-xs text-rose-400 mt-2 mb-3'; }
+      else if(m){ $('#fArea').value=fmtHa(m.area); $('#fEdad').value=m.edad;
+        $('#chipSuerte').className='text-xs text-emerald-400 mt-2 mb-3';
+        $('#chipSuerte').textContent=`${m.empresa}${m.tecnico?' · '+m.tecnico:''} · corte ${m.nc}`;
+        if(m.tecnico && !$('#hTecnico').value) $('#hTecnico').value=m.tecnico; }
+      else { $('#chipSuerte').textContent=''; }
+      // nota de labor
+      if($('#fLabor').value.trim() && !cod){ $('#laborNota').textContent='Labor no reconocida — elige una del catálogo.'; $('#laborNota').className='text-[11px] text-rose-300 mt-1.5'; }
+      else { $('#laborNota').textContent = cod? (ACTS[cod].rec?'Esta labor lleva insumo: elige la receta.':'Labor sin insumo: solo programa el área.') : ''; $('#laborNota').className='text-[11px] text-slate-500 mt-1.5'; }
 
-      // boletas 591 del corte actual (para saldo 591 y para la regla 593)
+      if(!m || !cod){ $('#empty').classList.remove('hidden'); pintarAprob(); return; }
+      $('#empty').classList.add('hidden');
+
+      // actividad fields
+      $('#fActividad').value=cod; $('#fDescAct').value=ACTS[cod].desc; $('#fUmAct').value=ACTS[cod].um;
+      $('#recetaBox').classList.remove('hidden'); $('#finBox').classList.remove('hidden');
+
+      // boletas 591 del corte (para saldo 591 y regla 593)
       const act=(BOL[s]||[]).filter(x=> m.ult && x.fecha && x.fecha>=m.ult);
       const retir=act.reduce((a,x)=>a+x.area,0); const neta=m.area; SALDO=Math.max(0, neta-retir);
       TIENE591 = act.length>0; ULT591 = act.length ? act.map(x=>x.fecha).sort((a,b)=>b-a)[0] : null;
 
-      $('#recetaBox').classList.remove('hidden'); $('#finBox').classList.remove('hidden');
+      // receta (si la labor lleva insumo)
+      const tieneRec = !!REC[cod];
+      $('#recetaWrap').classList.toggle('hidden', !tieneRec);
+      $('#recetaLbl').textContent = (cod==='593'?'Insumo del refuerzo':'Receta');
+      if(tieneRec) poblarRecetas(cod); else $('#fReceta').innerHTML='';
 
-      if(LABOR==='591'){
+      // reglas especiales
+      $('#tipoWrap').classList.toggle('hidden', cod!=='591');
+      $('#aprobBox').classList.toggle('hidden', cod!=='593');
+
+      if(cod==='591'){
         const pct=neta>0?Math.min(100,Math.round(retir/neta*100)):0;
         $('#saldoBox').classList.remove('hidden');
         $('#retirada').textContent=fmtHa(retir); $('#neta').textContent=fmtHa(neta);
@@ -355,8 +360,7 @@
         $('#fAreaApl').value = SALDO>0.01 ? SALDO.toFixed(2) : '';
         $('#fAreaApl').max = neta;
         setTipo(TIPO);
-      } else {
-        // 593: estado 591 previa
+      } else if(cod==='593'){
         $('#estado593').classList.remove('hidden');
         const p=$('#prev591'), n=$('#prev591Nota');
         if(TIENE591){ p.textContent='✓ Sí tiene'; p.className='ml-auto text-sm font-semibold text-emerald-300';
@@ -366,14 +370,19 @@
         $('#fAreaApl').value = neta>0 ? neta.toFixed(2) : '';
         $('#fAreaApl').readOnly=false; $('#fAreaApl').classList.remove('ro'); $('#fAreaApl').max = neta;
         renderInsumos();
+      } else {
+        // labor genérica
+        $('#fAreaApl').value = neta>0 ? neta.toFixed(2) : '';
+        $('#fAreaApl').readOnly=false; $('#fAreaApl').classList.remove('ro'); $('#fAreaApl').max = neta;
+        renderInsumos();
       }
       pintarAprob();
     }
 
     function renderInsumos(){
-      const cod=$('#fReceta').value; const box=$('#insumoBox'); const cont=$('#insumoLineas');
-      const R=REC[LABOR][cod];
-      if(!cod || !R || !R.lineas.length){ box.classList.add('hidden'); cont.innerHTML=''; return; }
+      const cod=LABOR; const rc=$('#fReceta').value; const box=$('#insumoBox'); const cont=$('#insumoLineas');
+      const R=(REC[cod]||{})[rc];
+      if(!R || !R.lineas.length){ box.classList.add('hidden'); cont.innerHTML=''; return; }
       const area=num($('#fAreaApl').value);
       box.classList.remove('hidden');
       cont.innerHTML = R.lineas.map((l,i)=>{
@@ -383,18 +392,17 @@
           <div class="flex items-center gap-2 mb-3">
             <span class="text-amber-300 font-mono text-xs">${l.recurso}</span>
             <span class="text-sm text-slate-200 font-medium">${l.desc}</span>
-            ${l.pct && LABOR==='591' && R.lineas.length>1 ?`<span class="ml-auto text-[11px] text-teal-300 bg-teal-400/10 rounded px-1.5 py-0.5">${l.pct}%</span>`:''}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
             <label class="flex flex-col gap-1">
-              <span class="text-[10px] uppercase tracking-wide text-slate-300">Cantidad a solicitar (kg) · la decides tú</span>
+              <span class="text-[10px] uppercase tracking-wide text-slate-300">Cantidad a solicitar (${l.um}) · la decides tú</span>
               <input data-kg="${i}" type="number" step="1" min="0" placeholder="escribe la cantidad" class="fld rounded-lg px-3 py-2 text-base font-semibold">
             </label>
             <div class="rounded-lg px-3 py-2 bg-teal-400/[0.06] border border-teal-400/15">
               <div class="text-[10px] uppercase tracking-wide text-slate-400">Sugerencia del sistema</div>
-              <div class="text-sm text-teal-200 font-semibold">${sug? sug.toLocaleString('es-CO'):'—'} kg
+              <div class="text-sm text-teal-200 font-semibold">${sug? sug.toLocaleString('es-CO'):'—'} ${l.um}
                 ${sug?`<button type="button" data-use="${i}" class="ml-2 text-[11px] text-amber-300 underline font-normal align-middle">usar</button>`:''}</div>
-              <div class="text-[10px] text-slate-500">${l.dosis||'dosis variable'}${l.dosis?' kg/ha':''} × ${fmtHa(area)} ha${l.dosis?` · ~${(l.dosis/50).toFixed(1)} bultos/ha`:''}</div>
+              <div class="text-[10px] text-slate-500">${l.dosis||'dosis variable'}${l.dosis?' '+l.um+'/ha':''} × ${fmtHa(area)} ha</div>
               <div data-delta="${i}" class="text-[11px] mt-0.5"></div>
             </div>
           </div>
@@ -411,7 +419,7 @@
           if(!v||!sug){ delta.textContent=''; return; }
           const d=v-sug;
           if(Math.abs(d)<=Math.max(1,sug*0.02)){ delta.textContent='✓ coincide con lo sugerido'; delta.className='text-[11px] mt-0.5 text-emerald-400'; }
-          else { delta.textContent=(d>0?'+':'')+d.toLocaleString('es-CO')+' kg respecto a lo sugerido'; delta.className='text-[11px] mt-0.5 '+(d>0?'text-amber-400':'text-sky-400'); }
+          else { delta.textContent=(d>0?'+':'')+d.toLocaleString('es-CO')+' respecto a lo sugerido'; delta.className='text-[11px] mt-0.5 '+(d>0?'text-amber-400':'text-sky-400'); }
         };
         if(use) use.addEventListener('click',()=>{ inp.value=sug; showDelta(); });
         inp.addEventListener('input', showDelta);
@@ -420,7 +428,6 @@
 
     function pintarAprob(){
       const badge=$('#aprobBadge'), btnE=$('#btnExport');
-      // 593 bloqueado si no tiene 591 previa o no está aprobado
       if(LABOR==='593'){
         if(APROBADO && TIENE591){
           badge.textContent='✓ Aprobada'; badge.className='ml-auto text-[11px] font-semibold rounded-full px-2.5 py-1 bg-emerald-500/15 text-emerald-300';
@@ -443,44 +450,49 @@
     }
 
     function exportar(){
-      const s=$('#fSuerte').value.trim(); const m=MAE[s]; const cod=$('#fReceta').value; const msg=$('#msg');
-      const R=REC[LABOR][cod];
+      const s=$('#fSuerte').value.trim(); const m=MAE[s]; const cod=LABOR; const rc=$('#fReceta').value; const msg=$('#msg');
+      const R=(REC[cod]||{})[rc];
       if(!m){ msg.textContent='Falta la suerte.'; msg.className='text-xs text-rose-400 mt-2'; return; }
-      if(LABOR==='593' && !TIENE591){ msg.textContent='No se puede generar el 593: la suerte no tiene 591 previa en el corte.'; msg.className='text-xs text-rose-400 mt-2'; return; }
-      if(LABOR==='593' && !APROBADO){ msg.textContent='Falta la aprobación del Director de Campo.'; msg.className='text-xs text-rose-400 mt-2'; return; }
-      if(!cod || !R || !R.lineas.length){ msg.textContent='Selecciona '+(LABOR==='593'?'el insumo del refuerzo.':'una receta válida.'); msg.className='text-xs text-rose-400 mt-2'; return; }
+      if(!cod){ msg.textContent='Elige la labor.'; msg.className='text-xs text-rose-400 mt-2'; return; }
+      if(cod==='593' && !TIENE591){ msg.textContent='No se puede generar el 593: la suerte no tiene 591 previa en el corte.'; msg.className='text-xs text-rose-400 mt-2'; return; }
+      if(cod==='593' && !APROBADO){ msg.textContent='Falta la aprobación del Director de Campo.'; msg.className='text-xs text-rose-400 mt-2'; return; }
       const area=num($('#fAreaApl').value);
       if(area<=0){ msg.textContent='Indica el área a aplicar.'; msg.className='text-xs text-rose-400 mt-2'; return; }
-      if(LABOR==='591' && area>SALDO+0.02){ msg.textContent=`El área (${fmtHa(area)}) supera el saldo disponible (${fmtHa(SALDO)} ha).`; msg.className='text-xs text-rose-400 mt-2'; return; }
+      if(cod==='591' && area>SALDO+0.02){ msg.textContent=`El área (${fmtHa(area)}) supera el saldo disponible (${fmtHa(SALDO)} ha).`; msg.className='text-xs text-rose-400 mt-2'; return; }
       const cont=$('#insumoLineas');
-      if(R.lineas.every((l,i)=> !num(cont.querySelector(`[data-kg="${i}"]`).value))){
-        msg.textContent='Ingresa la cantidad (kg) de al menos un insumo.'; msg.className='text-xs text-rose-400 mt-2'; return; }
-      const head=['SEMANA','TECNICO','TERRENO','AREA_HA','EDAD','COD_ACT','DESC_ACT','UM_ACT','CANT_ACT','LABOR','TIPO_FERT','RECETA','COD_RECURSO','DESC_RECURSO','UM_REC','CANT_REC','APROBADO_POR','FECHA_APROB','CONTRATISTA','OBS'];
+      const conInsumo = !!REC[cod]; // la labor lleva insumo
+      if(conInsumo){
+        if(!rc || !R || !R.lineas.length){ msg.textContent='Selecciona la receta de la labor.'; msg.className='text-xs text-rose-400 mt-2'; return; }
+        if(R.lineas.every((l,i)=> !num(cont.querySelector(`[data-kg="${i}"]`).value))){
+          msg.textContent='Ingresa la cantidad de al menos un insumo.'; msg.className='text-xs text-rose-400 mt-2'; return; }
+      }
+      const head=['SEMANA','TECNICO','TERRENO','AREA_HA','EDAD','COD_ACT','DESC_ACT','UM_ACT','CANT_ACT','TIPO_FERT','RECETA','COD_RECURSO','DESC_RECURSO','UM_REC','CANT_REC','APROBADO_POR','FECHA_APROB','CONTRATISTA','OBS'];
       const rows=[head];
-      R.lineas.forEach((l,i)=>{
-        const kg=cont.querySelector(`[data-kg="${i}"]`).value;
-        rows.push([$('#hSemana').value, $('#hTecnico').value, s, fmtHa(m.area), m.edad, ACT[LABOR].cod,
-          ACT[LABOR].desc,'HA', fmtHa(area), LABOR, (LABOR==='591'?TIPO:''), `${cod} ${R.nombre}`,
-          l.recurso, l.desc, l.um, kg, (LABOR==='593'?$('#fAprobadoPor').value:''), (LABOR==='593'?$('#fAprobadoFecha').value:''),
-          $('#fContratista').value, $('#fObs').value]);
-      });
+      const base=[$('#hSemana').value, $('#hTecnico').value, s, fmtHa(m.area), m.edad, cod, ACTS[cod].desc, ACTS[cod].um, fmtHa(area),
+                  (cod==='591'?TIPO:''), (R?R.nombre:''), ];
+      const aprob=[(cod==='593'?$('#fAprobadoPor').value:''), (cod==='593'?$('#fAprobadoFecha').value:'')];
+      if(conInsumo && R){
+        R.lineas.forEach((l,i)=>{ const kg=cont.querySelector(`[data-kg="${i}"]`).value;
+          rows.push([...base, l.recurso, l.desc, l.um, kg, ...aprob, $('#fContratista').value, $('#fObs').value]); });
+      } else {
+        rows.push([...base, '', '', '', '', ...aprob, $('#fContratista').value, $('#fObs').value]);
+      }
       const csv='\uFEFF'+rows.map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(';')).join('\r\n');
       const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
       const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-      a.download=`solicitud_${LABOR}_${s}_sem${$('#hSemana').value}.csv`; a.click();
+      a.download=`solicitud_${cod}_${s}_sem${$('#hSemana').value}.csv`; a.click();
       msg.textContent='Solicitud exportada. La boleta real se genera en Simple Agri.'; msg.className='text-xs text-emerald-400 mt-2';
     }
 
-    $('#labor591').addEventListener('click', ()=>setLabor('591'));
-    $('#labor593').addEventListener('click', ()=>setLabor('593'));
-    $('#fSuerte').addEventListener('input', onSuerte);
+    $('#fSuerte').addEventListener('input', onChange);
+    $('#fLabor').addEventListener('input', onChange);
     $('#fReceta').addEventListener('change', ()=>{ if(LABOR==='593'){ APROBADO=false; pintarAprob(); } renderInsumos(); });
     $('#fAreaApl').addEventListener('input', ()=>{ renderInsumos(); actualizarNotaParcial(); });
     $('#tipoCompleta').addEventListener('click', ()=>setTipo('Completa'));
     $('#tipoParcial').addEventListener('click', ()=>setTipo('Parcial'));
     $('#btnAprobar').addEventListener('click', registrarAprobacion);
     $('#btnExport').addEventListener('click', exportar);
-    $('#btnClear').addEventListener('click', ()=>{ $('#fSuerte').value=''; $('#fReceta').value=''; $('#fContratista').value=''; $('#fObs').value=''; $('#fAprobadoPor').value=''; $('#fAprobadoFecha').value=''; APROBADO=false; $('#msg').textContent=''; onSuerte(); });
+    $('#btnClear').addEventListener('click', ()=>{ $('#fSuerte').value=''; $('#fLabor').value=''; $('#fReceta').value=''; $('#fContratista').value=''; $('#fObs').value=''; $('#fAprobadoPor').value=''; $('#fAprobadoFecha').value=''; APROBADO=false; $('#msg').textContent=''; onChange(); });
     init();
   </script>
 </body>
