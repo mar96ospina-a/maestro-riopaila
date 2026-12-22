@@ -432,25 +432,11 @@
             </span>
             <span class="material-symbols-outlined text-white/40 group-hover:translate-x-1 transition-transform">arrow_forward</span>
           </button>
-        </div>
-      </div>
-
-      <!-- OTRAS EMPRESAS (solo contratos) -->
-      <button id="btnOtros" onclick="toggleEmp('otros')" data-ai-action="open-otros"
-        aria-expanded="false" aria-controls="otrosSub"
-        class="acc-btn group relative w-full h-16 glass-button rounded-2xl overflow-hidden flex items-center px-4 gap-4">
-        <span class="w-11 h-11 flex items-center justify-center bg-sky-500/15 rounded-xl shrink-0 ring-1 ring-sky-400/20 text-sky-300">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M6 21V7l6-4 6 4v14"/><path d="M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01"/></svg>
-        </span>
-        <span class="flex flex-col items-start mr-auto">
-          <span class="text-white font-bold text-base leading-tight">Otras empresas</span>
-          <span class="text-slate-400 text-xs">Solo contratos</span>
-        </span>
-        <span class="chev material-symbols-outlined text-white/40">chevron_right</span>
-      </button>
-
-      <div id="otrosSub" class="sub-accordion">
-        <div class="flex flex-col gap-3 pl-3 border-l border-white/10">
+          <!-- Otras empresas (solo contratos) dentro de Castilla -->
+          <div class="pt-1 pb-0.5 flex items-center gap-2">
+            <span class="text-slate-500 text-[11px] uppercase tracking-wide">Otras empresas · Contratos</span>
+            <span class="flex-1 h-px bg-white/10"></span>
+          </div>
           <button onclick="location.href='maestro.html?view=contratos&cemp=Bengala'" data-ai-action="contratos-bengala"
             class="group relative w-full h-14 glass-button rounded-xl overflow-hidden flex items-center px-3 gap-3">
             <span class="w-9 h-9 flex items-center justify-center bg-sky-500/15 rounded-lg shrink-0 ring-1 ring-sky-400/20 text-sky-300 font-bold text-sm">B</span>
@@ -715,7 +701,7 @@
     // Cada empresa despliega sus módulos (Maestro, Contratos, Boletas, Órdenes).
     // Al abrir una, cierra las demás para no apilar listas largas.
     function toggleEmp(key) {
-      const mapa = { riop: 'btnRiop', cast: 'btnCast', otros: 'btnOtros' };
+      const mapa = { riop: 'btnRiop', cast: 'btnCast' };
       Object.keys(mapa).forEach(k => {
         const btn = document.getElementById(mapa[k]);
         const sub = document.getElementById(k + 'Sub');
