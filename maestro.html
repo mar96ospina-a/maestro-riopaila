@@ -2070,13 +2070,17 @@
       return { active: true, set, label };
     })();
 
-    // Vista Contratos: se acota a una de las 4 empresas con
-    // ?cemp=Riopaila|Castilla|Bengala|Cauca Grande (desde el home). Sin el
-    // parámetro, la vista muestra las 4 (con el filtro Empresa disponible).
+    // Vista Contratos: se acota con ?cemp=Riopaila|Castilla|Bengala|Cauca Grande
+    // (desde el home). Admite VARIAS empresas separadas por coma
+    // (?cemp=Castilla,Cauca Grande,Bengala): la vista las muestra juntas bajo la
+    // primera como etiqueta (Castilla suma a Cauca Grande y Bengala). Con una sola
+    // empresa oculta la columna EMPRESA (redundante); con varias la deja visible y
+    // con filtro. Sin el parámetro, la vista muestra las 4.
     const CONTRATO_SCOPE = (function () {
       const raw = new URLSearchParams(window.location.search).get('cemp');
-      const name = raw ? decodeURIComponent(raw).trim() : '';
-      return { active: !!name, name };
+      const names = raw ? decodeURIComponent(raw).split(',').map(s => s.trim()).filter(Boolean) : [];
+      const set = new Set(names.map(s => s.toUpperCase()));
+      return { active: names.length > 0, name: names[0] || '', names, set, single: names.length === 1 };
     })();
 
     // Google Sheets / Excel error sentinels that sometimes leak into CSV exports
@@ -2129,7 +2133,7 @@
     // oculta EMPRESA (redundante). Devuelve un Set de índices (vacío si no aplica).
     function getScopedHiddenCols() {
       const hidden = new Set();
-      if (CURRENT_VIEW_KEY === 'contratos' && CONTRATO_SCOPE.active) {
+      if (CURRENT_VIEW_KEY === 'contratos' && CONTRATO_SCOPE.active && CONTRATO_SCOPE.single) {
         const ei = STATE.headers.findIndex(h => normalizeHeader(h) === 'EMPRESA');
         if (ei !== -1) hidden.add(ei);
       }
@@ -3246,8 +3250,7 @@
       if (CURRENT_VIEW_KEY === 'contratos' && CONTRATO_SCOPE.active) {
         const idx = STATE.headers.findIndex(h => normalizeHeader(h) === 'EMPRESA');
         if (idx !== -1) {
-          const want = CONTRATO_SCOPE.name.toUpperCase();
-          return STATE.rows.filter(r => (r[idx] || '').trim().toUpperCase() === want);
+          return STATE.rows.filter(r => CONTRATO_SCOPE.set.has((r[idx] || '').trim().toUpperCase()));
         }
       }
       return STATE.rows;
