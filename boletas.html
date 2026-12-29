@@ -420,11 +420,12 @@
       const vis=suertes.filter(s=> BFILTER==='todas' || grupoEstado(estadoSuerte(s).clase)===BFILTER);
       $('#bLista').innerHTML = vis.length ? vis.map(s=>{
         const mae=MAE[s], tipo=esPlant(mae)?'Plantilla':'Soca';
-        return `<label class="flex items-center gap-3 py-2 border-b border-white/5 last:border-0 cursor-pointer">
-          <input type="checkbox" class="chk" value="${s}" ${SEL.has(s)?'checked':''}>
-          <div class="flex-1 min-w-0">
-            <div class="text-sm text-slate-200 font-semibold">${s}
-              <span class="text-[11px] font-normal text-slate-500">· ${tipo} · corte ${mae.ncorte} · ${fmtHa(mae.area)} ha</span></div>
+        const lock = grupoEstado(estadoSuerte(s).clase)==='con';   // ya tiene boleta: no marcable
+        return `<label class="flex items-center gap-3 py-2 border-b border-white/5 last:border-0 ${lock?'opacity-45 cursor-not-allowed':'cursor-pointer'}">
+          <input type="checkbox" class="chk" value="${s}" ${SEL.has(s)&&!lock?'checked':''} ${lock?'disabled':''}>
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <span class="text-sm text-slate-200 font-semibold">${s}</span>
+            <span class="text-[11px] font-normal text-slate-500">${tipo} · corte ${mae.ncorte} · ${fmtHa(mae.area)} ha</span>
           </div>
         </label>`;
       }).join('') : '<p class="text-[12px] text-slate-500 py-2">Ninguna suerte en este estado.</p>';
@@ -506,8 +507,8 @@
       BFILTER=b.dataset.f; renderSuertes();
     });
     $('#bSelAll').addEventListener('click', ()=>{
-      const boxes=[...document.querySelectorAll('#bLista input[type=checkbox]')];
-      const anyUn = boxes.some(b=>!b.checked);  // marca/desmarca solo las suertes visibles
+      const boxes=[...document.querySelectorAll('#bLista input[type=checkbox]:not([disabled])')];
+      const anyUn = boxes.some(b=>!b.checked);  // marca/desmarca solo las visibles que se pueden marcar
       boxes.forEach(b=>{ b.checked=anyUn; if(anyUn) SEL.add(b.value); else SEL.delete(b.value); });
       $('#bSelAll').textContent = anyUn ? 'Quitar todas' : 'Marcar todas';
       contarSel();
