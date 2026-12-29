@@ -239,6 +239,11 @@
     const enEmpresa = mae => !EMPRESAS.length || EMPRESAS.includes((mae.empresa||'').toUpperCase());
     const fmtHa = n => (Math.round(n*100)/100).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
     const fmtKg = n => Math.round(n).toLocaleString('es-CO');
+    const KG_BULTO = 50;  // 1 bulto de fertilizante = 50 kg
+    const fmtBul = kg => (kg/KG_BULTO).toLocaleString('es-CO',{minimumFractionDigits:0, maximumFractionDigits:1});
+    // muestra kg y, si la unidad es KG, también los bultos
+    const kgBul = (kg, um) => String(um||'').toUpperCase()==='KG'
+      ? `${fmtKg(kg)} KG · ${fmtBul(kg)} bultos` : `${fmtKg(kg)} ${um}`;
     // === modo bloque ===
     const REC = {};            // RECETA -> {nombre, tipo, empresa, lineas:[{recurso,desc,um,dosis}]}
     const MEZCLAS = {};        // EMP -> mezKey -> {label, num, tipos:{SOCA:rc, PLANTILLA:rc, '':rc}}
@@ -396,6 +401,7 @@
         <span class="text-amber-300 font-mono text-sm shrink-0">#${x.boleta||'—'}</span>
         <div class="flex-1 min-w-0">
           <div class="text-sm text-slate-200">${fmtHa(x.area)} ha · ${x.clase}</div>
+          <div class="text-[12px] text-slate-300">${fmtKg(x.kg)} KG · ${fmtBul(x.kg)} bultos</div>
           <div class="text-[11px] text-slate-500">orden ${x.orden} · ${fFecha(x.fecha)}</div>
         </div></div>`;
       $('#listaActual').innerHTML = actual.length ? actual.map(card).join('')
@@ -506,7 +512,7 @@
       }
       const cards = filas.map(f=>{
         const mats = f.mats.length
-          ? f.mats.map(m=>`<div class="flex justify-between text-[12px] py-0.5"><span class="text-slate-400">${m.desc}</span><span class="text-slate-200 shrink-0">${fmtKg(m.kg)} ${m.um} <span class="text-slate-500">(${m.dosis}/ha)</span></span></div>`).join('')
+          ? f.mats.map(m=>`<div class="flex justify-between text-[12px] py-0.5"><span class="text-slate-400">${m.desc}</span><span class="text-slate-200 shrink-0">${kgBul(m.kg, m.um)} <span class="text-slate-500">(${m.dosis}/ha)</span></span></div>`).join('')
           : '<div class="text-[12px] text-slate-500">Abono aporque base — sin mezcla fija.</div>';
         const warn = f.est.tiene ? `<span class="text-[11px] text-amber-300 shrink-0">⚠ ${f.est.txt}</span>` : '';
         return `<div class="py-2 border-b border-white/5 last:border-0">
@@ -519,7 +525,7 @@
         </div>`;
       }).join('');
       const totLines = Object.entries(totales).map(([rc,t])=>
-        `<div class="flex justify-between text-sm py-0.5"><span class="text-slate-300">${t.desc||rc}</span><span class="text-white font-semibold">${fmtKg(t.kg)} ${t.um}</span></div>`).join('');
+        `<div class="flex justify-between text-sm py-0.5"><span class="text-slate-300">${t.desc||rc}</span><span class="text-white font-semibold">${kgBul(t.kg, t.um)}</span></div>`).join('');
       const areaTot = filas.reduce((a,f)=>a+f.area,0);
       res.innerHTML = `
         <div class="flex items-center justify-between mb-3">

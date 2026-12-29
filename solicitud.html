@@ -456,7 +456,7 @@
             </label>
             <div class="rounded-lg px-3 py-2 bg-teal-400/[0.06] border border-teal-400/15">
               <div class="text-[10px] uppercase tracking-wide text-slate-400">Sugerencia del sistema</div>
-              <div class="text-sm text-teal-200 font-semibold">${sug? sug.toLocaleString('es-CO'):'—'} ${l.um}
+              <div class="text-sm text-teal-200 font-semibold">${sug? sug.toLocaleString('es-CO'):'—'} ${l.um}${(sug && String(l.um||'').toUpperCase()==='KG')?` · ${(sug/50).toLocaleString('es-CO',{maximumFractionDigits:1})} bultos`:''}
                 ${sug?`<button type="button" data-use="${i}" class="ml-2 text-[11px] text-amber-300 underline font-normal align-middle">usar</button>`:''}</div>
               <div class="text-[10px] text-slate-500">${l.dosis||'dosis variable'}${l.dosis?' '+l.um+'/ha':''} × ${fmtHa(area)} ha</div>
               <div data-delta="${i}" class="text-[11px] mt-0.5"></div>
