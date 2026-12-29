@@ -469,12 +469,12 @@
         const lock = grupoEstado(e.clase)==='con';   // ya tiene boleta: no marcable
         // N° de orden y boleta: solo las que ya tienen boleta (con o parcial)
         const bolHtml = e.actual.length ? `<div class="text-right shrink-0 leading-tight">
-            <div class="text-[11px] font-mono text-amber-300">${e.actual.map(x=>'#'+(x.boleta||'—')).join(' ')}</div>
-            <div class="text-[10px] text-slate-500">orden ${[...new Set(e.actual.map(x=>x.orden).filter(Boolean))].join(', ')||'—'}</div>
+            <div class="text-[11px] font-mono font-semibold text-amber-300">${e.actual.map(x=>'#'+(x.boleta||'—')).join(' ')}</div>
+            <div class="text-[10px] text-slate-400">orden ${[...new Set(e.actual.map(x=>x.orden).filter(Boolean))].join(', ')||'—'}</div>
           </div>` : '';
-        return `<label class="flex items-center gap-3 py-2 border-b border-white/5 last:border-0 ${lock?'opacity-45 cursor-not-allowed':'cursor-pointer'}">
-          <input type="checkbox" class="chk" value="${s}" ${SEL.has(s)&&!lock?'checked':''} ${lock?'disabled':''}>
-          <div class="flex items-center gap-2 flex-wrap min-w-0 mr-auto">
+        return `<label class="flex items-center gap-3 py-2 border-b border-white/5 last:border-0 ${lock?'cursor-not-allowed':'cursor-pointer'}">
+          <input type="checkbox" class="chk ${lock?'opacity-40':''}" value="${s}" ${SEL.has(s)&&!lock?'checked':''} ${lock?'disabled':''}>
+          <div class="flex items-center gap-2 flex-wrap min-w-0 mr-auto ${lock?'opacity-50':''}">
             <span class="text-sm text-slate-200 font-semibold">${s}</span>
             <span class="text-[11px] font-normal text-slate-500">${tipo} · corte ${mae.ncorte} · ${fmtHa(mae.area)} ha</span>
           </div>
