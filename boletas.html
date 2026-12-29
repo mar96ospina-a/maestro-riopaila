@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="manifest" href="manifest.json">
-  <title>Boletas de Aplicación 591 – Operaciones Campo</title>
+  <title>Boletas de Aplicación – Operaciones Campo</title>
   <script src="vendor/tailwind.js"></script>
   <link href="vendor/fonts.css" rel="stylesheet">
   <style>
@@ -51,7 +51,7 @@
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
       </span>
       <div class="mr-auto min-w-0">
-        <h1 class="text-white font-bold text-base leading-tight truncate">Boletas de Aplicación · 591</h1>
+        <h1 class="text-white font-bold text-base leading-tight truncate">Boletas de Aplicación</h1>
         <p class="text-slate-400 text-xs leading-tight">Saldo de insumo por suerte · corte vigente</p>
       </div>
       <span id="loadState" class="text-xs text-slate-500 shrink-0 hidden sm:block">Cargando…</span>
@@ -117,7 +117,7 @@
     </section>
 
     <section id="empty" class="glass rounded-2xl p-8 text-center text-slate-500 text-sm">
-      Escribe una suerte para ver si ya tiene boleta de 591 en el corte actual y cuánto saldo le queda.
+      Escribe una suerte para ver sus boletas de aplicación del corte actual y el saldo disponible.
     </section>
 
     <p class="text-center text-[10px] text-slate-600 mt-4" id="footer">AMBIENTE DE PRUEBAS · datos del Excel de liquidación</p>
@@ -127,6 +127,10 @@
     const $ = s => document.querySelector(s);
     const MAE = {};     // SUERTE -> {area, edad, ult:Date|null, ncorte, tecnico, empresa}
     const BOL = {};     // SUERTE -> [{fecha:Date, orden, boleta, area, kg, clase}]
+    // empresa(s) habilitadas por la portada: ?empresa=RIOP  o  ?empresa=CAST,CAUC
+    const EMPRESAS = (new URLSearchParams(location.search).get('empresa')||'')
+      .split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
+    const enEmpresa = mae => !EMPRESAS.length || EMPRESAS.includes((mae.empresa||'').toUpperCase());
     const fmtHa = n => (Math.round(n*100)/100).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
 
     async function loadCSV(file){
@@ -163,8 +167,9 @@
             boleta:(c[3]||'').trim(), area:num(c[4]), kg:num(c[5]), clase:(c[6]||'').trim() });
         });
         const dl = $('#dlSuertes');
-        dl.innerHTML = Object.keys(MAE).sort().map(k=>`<option value="${k}">`).join('');
-        $('#loadState').textContent = `${Object.keys(MAE).length} suertes · ${b.length-1} boletas`;
+        const keys = Object.keys(MAE).filter(k=>enEmpresa(MAE[k])).sort();
+        dl.innerHTML = keys.map(k=>`<option value="${k}">`).join('');
+        $('#loadState').textContent = `${keys.length} suertes · ${b.length-1} boletas`;
         $('#loadState').classList.replace('text-slate-500','text-emerald-400');
       }catch(e){
         $('#loadState').textContent = 'Error: ' + e.message;
@@ -179,6 +184,11 @@
       if(!mae){
         $('#res').classList.add('hidden'); $('#empty').classList.remove('hidden');
         $('#chip').textContent = 'Suerte no encontrada en el maestro';
+        $('#chip').className = 'text-xs text-rose-400 mt-2'; return;
+      }
+      if(!enEmpresa(mae)){
+        $('#res').classList.add('hidden'); $('#empty').classList.remove('hidden');
+        $('#chip').textContent = `La suerte ${s} es de ${mae.empresa||'otra empresa'}, no de esta empresa`;
         $('#chip').className = 'text-xs text-rose-400 mt-2'; return;
       }
       $('#chip').className = 'text-xs text-emerald-400 mt-2';
