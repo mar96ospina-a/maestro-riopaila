@@ -225,6 +225,45 @@
     .acc-btn.open .chev {
       transform: rotate(90deg);
     }
+
+    /* --- Tema claro (lunita) -------------------------------------------------
+       La app es oscura por defecto; al activar la clase .light en <html> todo
+       pasa a "papel": fondo claro, superficies blancas, texto oscuro. Los
+       colores con significado (teal de marca, ámbar del sello, verde/rojo de
+       estado) se mantienen, solo se ajustan para que contrasten sobre claro. */
+    html.light body { background: #eef2f6; color: #0f172a; }
+    html.light .bg-slate-950\/20 { background: rgba(238,242,246,0.30); }
+    /* blobs: en claro, un tinte muy suave en vez del screen oscuro */
+    html.light .mix-blend-screen { mix-blend-mode: normal; }
+    html.light .blob { opacity: 0.16; filter: blur(90px); }
+    /* superficies glass -> blancas, sin blur (no aporta sobre fondo uniforme) */
+    html.light .glass-panel,
+    html.light .glass-button {
+      background: #ffffff;
+      border-color: rgba(15,23,42,0.08);
+      backdrop-filter: none; -webkit-backdrop-filter: none;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.06), 0 1px 3px rgba(15,23,42,0.05);
+    }
+    html.light .glass-button:hover {
+      background: #ffffff;
+      border-color: rgba(15,23,42,0.18);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(15,23,42,0.10);
+    }
+    /* textos */
+    html.light .text-white,
+    html.light .text-slate-100,
+    html.light .text-slate-200,
+    html.light .text-slate-300 { color: #0f172a !important; }
+    html.light .text-slate-400 { color: #475569 !important; }
+    html.light .text-slate-500,
+    html.light .text-slate-600 { color: #64748b !important; }
+    html.light .text-white\/40 { color: rgba(15,23,42,0.35) !important; }
+    /* acento del título y sello: más oscuros para contraste sobre claro */
+    html.light #tituloAccent { background-image: linear-gradient(to right,#0d9488,#059669); }
+    html.light .text-amber-300 { color: #b45309 !important; }
+    /* botón de tema */
+    html.light #themeToggle:hover { background: rgba(15,23,42,0.06); }
   </style>
 
   <!-- AI Context: WebMCP / Schema.org -->
@@ -260,11 +299,22 @@
         document.documentElement.classList.add('temporada-halloween');
       }
     })();
+    // Tema claro/oscuro: se aplica aquí, antes del primer pintado, para que no
+    // haya parpadeo. La preferencia ('theme') la comparten todas las páginas.
+    (function aplicarTema() {
+      try { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); } catch (_) {}
+    })();
   </script>
 </head>
 
 <body
   class="bg-slate-950 text-slate-100 h-[100dvh] w-full overflow-hidden flex flex-col items-center justify-center relative selection:bg-teal-500/30 selection:text-teal-200">
+
+  <!-- Toggle de tema (claro/oscuro) -->
+  <button id="themeToggle" onclick="toggleTheme()" data-ai-action="toggle-theme" title="Tema claro/oscuro" aria-label="Cambiar tema"
+    class="absolute top-6 right-6 z-30 p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+    <span class="material-symbols-outlined" id="themeIcon">light_mode</span>
+  </button>
 
   <!-- Dynamic Background -->
   <div class="absolute inset-0 overflow-hidden pointer-events-none">
@@ -697,8 +747,21 @@
       });
     }
 
+    // Tema claro/oscuro (la clase .light ya se aplicó en el <head>)
+    function updateThemeIcon() {
+      const light = document.documentElement.classList.contains('light');
+      const icon = document.getElementById('themeIcon');
+      if (icon) icon.textContent = light ? 'dark_mode' : 'light_mode';
+    }
+    function toggleTheme() {
+      const isLight = document.documentElement.classList.toggle('light');
+      try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch (_) {}
+      updateThemeIcon();
+    }
+
     // INIT
     document.addEventListener('DOMContentLoaded', () => {
+      updateThemeIcon();
       if (!navigator.onLine) updateStatus('warning', 'Modo Offline');
       registerServiceWorker();
     });

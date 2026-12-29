@@ -41,7 +41,43 @@
     ::-webkit-scrollbar { height: 8px; width: 8px; }
     ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
     .bar-track { background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+
+    /* --- Tema claro (lunita): preferencia compartida con la portada --- */
+    html.light { color-scheme: light; }
+    html.light body { background: #eef2f6; color: #0f172a; }
+    html.light .mix-blend-screen { mix-blend-mode: normal; }
+    html.light .blob { opacity: 0.13; }
+    html.light header, html.light .bg-slate-950\/60 { background: rgba(255,255,255,0.88) !important; }
+    html.light .glass {
+      background: #ffffff; border-color: rgba(15,23,42,0.08);
+      backdrop-filter: none; -webkit-backdrop-filter: none;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+    }
+    html.light .fld, html.light input[type=number].fld {
+      background: #ffffff !important; border-color: rgba(15,23,42,0.15);
+      color: #0f172a !important; -webkit-text-fill-color: #0f172a;
+    }
+    html.light .fld:focus { background: #ffffff !important; border-color: rgba(245,158,11,0.7); }
+    html.light .fld::placeholder { color: #94a3b8; -webkit-text-fill-color: #94a3b8; }
+    html.light .fld.ro { background: #f1f5f9 !important; color: #64748b !important; -webkit-text-fill-color: #64748b; }
+    html.light option { background: #ffffff; color: #0f172a; }
+    html.light .bar-track { background: rgba(15,23,42,0.08); }
+    html.light .btn-amber { color: #b45309; }
+    html.light .btn-ghost { background: rgba(15,23,42,0.04); border-color: rgba(15,23,42,0.12); color: #475569; }
+    html.light .text-white, html.light .text-slate-100, html.light .text-slate-200,
+    html.light .text-slate-300 { color: #0f172a !important; }
+    html.light .text-slate-400 { color: #475569 !important; }
+    html.light .text-slate-500, html.light .text-slate-600 { color: #64748b !important; }
+    html.light .text-amber-300, html.light .text-amber-200 { color: #b45309 !important; }
+    html.light .text-emerald-300 { color: #059669 !important; }
+    html.light .text-rose-300, html.light .text-rose-200 { color: #e11d48 !important; }
+    html.light .border-white\/10 { border-color: rgba(15,23,42,0.10) !important; }
+    html.light .border-white\/5 { border-color: rgba(15,23,42,0.06) !important; }
+    html.light #themeToggle:hover { background: rgba(15,23,42,0.05); }
   </style>
+  <script>
+    (function(){ try { if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light'); } catch(e){} })();
+  </script>
 </head>
 
 <body class="bg-slate-950 text-slate-100 min-h-[100dvh] w-full relative selection:bg-amber-500/30">
@@ -62,6 +98,10 @@
         <p id="subT" class="text-slate-400 text-xs leading-tight">Busca la suerte y elige la labor</p>
       </div>
       <span id="loadState" class="text-xs text-slate-500 shrink-0 hidden sm:block">Cargando…</span>
+      <button id="themeToggle" onclick="toggleTheme()" data-ai-action="toggle-theme" title="Tema claro/oscuro" aria-label="Cambiar tema"
+        class="glass w-10 h-10 rounded-xl flex items-center justify-center text-slate-300 hover:text-white shrink-0">
+        <span class="material-symbols-outlined text-[20px]" id="themeIcon">light_mode</span>
+      </button>
     </div>
   </header>
 
@@ -509,6 +549,19 @@
     $('#btnAprobar').addEventListener('click', registrarAprobacion);
     $('#btnExport').addEventListener('click', exportar);
     $('#btnClear').addEventListener('click', ()=>{ $('#fSuerte').value=''; $('#fLabor').value=''; $('#fReceta').value=''; $('#fContratista').value=''; $('#fObs').value=''; $('#fAprobadoPor').value=''; $('#fAprobadoFecha').value=''; APROBADO=false; $('#msg').textContent=''; onChange(); });
+
+    // Tema claro/oscuro (la clase .light ya se aplicó en el <head>)
+    function updateThemeIcon(){
+      const light=document.documentElement.classList.contains('light');
+      const ic=document.getElementById('themeIcon'); if(ic) ic.textContent = light?'dark_mode':'light_mode';
+    }
+    function toggleTheme(){
+      const isLight=document.documentElement.classList.toggle('light');
+      try{ localStorage.setItem('theme', isLight?'light':'dark'); }catch(e){}
+      updateThemeIcon();
+    }
+    updateThemeIcon();
+
     init();
   </script>
 </body>
