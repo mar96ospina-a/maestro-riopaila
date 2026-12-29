@@ -37,6 +37,9 @@
     .btn-amber { background: linear-gradient(145deg,#f59e0b,#d97706); color:#1a1205 !important; display:flex; }
     .btn-amber:hover { filter: brightness(1.08); }
     .chk { accent-color:#f59e0b; width:18px; height:18px; flex:0 0 auto; }
+    .bf { border:1px solid rgba(255,255,255,0.10); color:#cbd5e1; background:transparent; transition:all .12s; }
+    .bf:hover { border-color:rgba(255,255,255,0.22); color:#f1f5f9; }
+    .bf.sel { background:rgba(245,158,11,0.18); border-color:rgba(245,158,11,0.45); color:#fcd34d; }
     select.fld { appearance:none; -webkit-appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6l4 4 4-4'/></svg>"); background-repeat:no-repeat; background-position:right 14px center; padding-right:38px; }
   </style>
 </head>
@@ -155,6 +158,12 @@
           <h2 class="text-sm font-semibold text-white">Suertes <span id="bFincaName" class="text-slate-400 font-normal"></span></h2>
           <button id="bSelAll" class="text-[11px] text-amber-300 hover:text-amber-200">Marcar todas</button>
         </div>
+        <div id="bFiltros" class="flex flex-wrap gap-2 mb-3">
+          <button data-f="todas"   class="bf px-2.5 py-1 rounded-full text-[11px] font-semibold sel">Todas</button>
+          <button data-f="con"     class="bf px-2.5 py-1 rounded-full text-[11px] font-semibold">Con boleta</button>
+          <button data-f="sin"     class="bf px-2.5 py-1 rounded-full text-[11px] font-semibold">Sin boleta</button>
+          <button data-f="parcial" class="bf px-2.5 py-1 rounded-full text-[11px] font-semibold">Parcial</button>
+        </div>
         <div id="bLista"></div>
         <p id="bCount" class="text-[11px] text-slate-500 mt-2"></p>
       </section>
@@ -195,6 +204,10 @@
     const MEZCLAS = {};        // EMP -> mezKey -> {label, num, tipos:{SOCA:rc, PLANTILLA:rc, '':rc}}
     const FINCA_SUERTES = {};  // finca -> [suertes]  (solo empresas activas)
     const esPlant = mae => (parseInt(mae.ncorte,10)||0) <= 1;
+    const SEL = new Set();      // suertes marcadas (se conservan al cambiar de filtro)
+    let BFILTER = 'todas';      // todas | con | sin | parcial
+    // agrupa el estado real de la suerte en una de las categorias del filtro
+    const grupoEstado = c => c==='sin' ? 'sin' : c==='parcial' ? 'parcial' : 'con';
     // estado de boleta 591 de una suerte en su corte vigente
     function estadoSuerte(s){
       const mae=MAE[s], ult=mae.ult;
@@ -385,7 +398,7 @@
     }
 
     function contarSel(){
-      const n=document.querySelectorAll('#bLista input:checked').length;
+      const n=SEL.size;
       $('#bCount').textContent = n? `${n} suerte${n>1?'s':''} seleccionada${n>1?'s':''}` : 'Marca las suertes que llevan la misma mezcla.';
     }
 
@@ -397,23 +410,33 @@
       const suertes=(FINCA_SUERTES[f]||[]).slice().sort();
       const badge={ sin:'text-emerald-300 bg-emerald-500/10', parcial:'text-amber-300 bg-amber-500/10',
                     completa:'text-rose-300 bg-rose-500/10', exceso:'text-rose-200 bg-rose-500/20' };
-      $('#bLista').innerHTML = suertes.map(s=>{
+      // conteo por categoria para las pastillas
+      const cnt={todas:suertes.length, con:0, sin:0, parcial:0};
+      suertes.forEach(s=>{ cnt[grupoEstado(estadoSuerte(s).clase)]++; });
+      document.querySelectorAll('#bFiltros .bf').forEach(b=>{
+        const k=b.dataset.f, base=k==='todas'?'Todas':k==='con'?'Con boleta':k==='sin'?'Sin boleta':'Parcial';
+        b.textContent = `${base} (${cnt[k]})`;
+        b.classList.toggle('sel', k===BFILTER);
+      });
+      // filtra las visibles segun el filtro activo
+      const vis=suertes.filter(s=> BFILTER==='todas' || grupoEstado(estadoSuerte(s).clase)===BFILTER);
+      $('#bLista').innerHTML = vis.length ? vis.map(s=>{
         const mae=MAE[s], e=estadoSuerte(s), tipo=esPlant(mae)?'Plantilla':'Soca';
         return `<label class="flex items-center gap-3 py-2 border-b border-white/5 last:border-0 cursor-pointer">
-          <input type="checkbox" class="chk" value="${s}">
+          <input type="checkbox" class="chk" value="${s}" ${SEL.has(s)?'checked':''}>
           <div class="flex-1 min-w-0">
             <div class="text-sm text-slate-200 font-semibold">${s}
               <span class="text-[11px] font-normal text-slate-500">· ${tipo} · corte ${mae.ncorte} · ${fmtHa(mae.area)} ha</span></div>
           </div>
           <span class="text-[11px] px-2 py-0.5 rounded-full shrink-0 ${badge[e.clase]}">${e.txt}</span>
         </label>`;
-      }).join('');
+      }).join('') : '<p class="text-[12px] text-slate-500 py-2">Ninguna suerte en este estado.</p>';
       $('#bloqueSuertes').classList.remove('hidden'); $('#bloqueMezcla').classList.remove('hidden');
       contarSel();
     }
 
     function generarBloque(){
-      const sel=[...document.querySelectorAll('#bLista input:checked')].map(c=>c.value);
+      const sel=[...SEL];
       const mezKey=$('#fMezcla').value, msg=$('#bMsg');
       msg.classList.add('hidden');
       if(!sel.length){ msg.textContent='Marca al menos una suerte.'; msg.classList.remove('hidden'); return; }
@@ -475,12 +498,20 @@
 
     $('#tabIndiv').addEventListener('click', ()=>setTab('ind'));
     $('#tabBloque').addEventListener('click', ()=>setTab('blq'));
-    $('#fFinca').addEventListener('change', renderSuertes);
-    $('#bLista').addEventListener('change', contarSel);
+    $('#fFinca').addEventListener('change', ()=>{ SEL.clear(); BFILTER='todas'; renderSuertes(); });
+    $('#bLista').addEventListener('change', e=>{
+      const c=e.target; if(c.type!=='checkbox') return;
+      if(c.checked) SEL.add(c.value); else SEL.delete(c.value);
+      contarSel();
+    });
+    $('#bFiltros').addEventListener('click', e=>{
+      const b=e.target.closest('.bf'); if(!b) return;
+      BFILTER=b.dataset.f; renderSuertes();
+    });
     $('#bSelAll').addEventListener('click', ()=>{
       const boxes=[...document.querySelectorAll('#bLista input[type=checkbox]')];
-      const anyUn = boxes.some(b=>!b.checked);
-      boxes.forEach(b=>b.checked=anyUn);
+      const anyUn = boxes.some(b=>!b.checked);  // marca/desmarca solo las suertes visibles
+      boxes.forEach(b=>{ b.checked=anyUn; if(anyUn) SEL.add(b.value); else SEL.delete(b.value); });
       $('#bSelAll').textContent = anyUn ? 'Quitar todas' : 'Marcar todas';
       contarSel();
     });
