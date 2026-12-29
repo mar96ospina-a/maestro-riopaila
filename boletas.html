@@ -34,6 +34,10 @@
     ::-webkit-scrollbar { height: 8px; width: 8px; }
     ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
     .bar-track { background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+    .btn-amber { background: linear-gradient(145deg,#f59e0b,#d97706); color:#1a1205 !important; display:flex; }
+    .btn-amber:hover { filter: brightness(1.08); }
+    .chk { accent-color:#f59e0b; width:18px; height:18px; flex:0 0 auto; }
+    select.fld { appearance:none; -webkit-appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6l4 4 4-4'/></svg>"); background-repeat:no-repeat; background-position:right 14px center; padding-right:38px; }
   </style>
 </head>
 
@@ -59,6 +63,15 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-4 py-5 relative z-10">
+
+    <!-- Interruptor de modo -->
+    <div class="glass rounded-2xl p-1 mb-4 flex text-sm font-semibold">
+      <button id="tabIndiv" class="flex-1 rounded-xl px-4 py-2 bg-amber-500/20 text-amber-200">Individual</button>
+      <button id="tabBloque" class="flex-1 rounded-xl px-4 py-2 text-slate-400">Bloque</button>
+    </div>
+
+    <!-- ===================== MODO INDIVIDUAL ===================== -->
+    <div id="viewIndividual">
 
     <!-- Consulta -->
     <section class="glass rounded-2xl p-4 mb-4">
@@ -120,6 +133,50 @@
       Escribe una suerte para ver sus boletas de aplicación del corte actual y el saldo disponible.
     </section>
 
+    </div><!-- /viewIndividual -->
+
+    <!-- ===================== MODO BLOQUE ===================== -->
+    <div id="viewBloque" class="hidden">
+
+      <!-- Hacienda -->
+      <section class="glass rounded-2xl p-4 mb-4">
+        <label class="flex flex-col gap-1">
+          <span class="text-[11px] uppercase tracking-wide text-slate-400">Hacienda (finca)</span>
+          <select id="fFinca" class="fld rounded-xl px-4 py-3 text-base font-semibold">
+            <option value="">Selecciona hacienda…</option>
+          </select>
+        </label>
+        <p class="text-[11px] text-slate-500 mt-2">Programa varias suertes de una misma hacienda con la misma mezcla.</p>
+      </section>
+
+      <!-- Suertes de la hacienda -->
+      <section id="bloqueSuertes" class="glass rounded-2xl p-4 mb-4 hidden">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-semibold text-white">Suertes <span id="bFincaName" class="text-slate-400 font-normal"></span></h2>
+          <button id="bSelAll" class="text-[11px] text-amber-300 hover:text-amber-200">Marcar todas</button>
+        </div>
+        <div id="bLista"></div>
+        <p id="bCount" class="text-[11px] text-slate-500 mt-2"></p>
+      </section>
+
+      <!-- Mezcla -->
+      <section id="bloqueMezcla" class="glass rounded-2xl p-4 mb-4 hidden">
+        <label class="flex flex-col gap-1 mb-3">
+          <span class="text-[11px] uppercase tracking-wide text-slate-400">Mezcla a aplicar</span>
+          <select id="fMezcla" class="fld rounded-xl px-4 py-3 text-base font-semibold">
+            <option value="">Selecciona mezcla…</option>
+          </select>
+          <span class="text-[11px] text-slate-500">Cada suerte usa el código soca o plantilla según su corte.</span>
+        </label>
+        <button id="bGenerar" class="btn-amber rounded-xl px-4 py-3 text-sm font-semibold w-full items-center justify-center">Generar bloque</button>
+        <p id="bMsg" class="text-[11px] text-rose-300 mt-2 hidden"></p>
+      </section>
+
+      <!-- Resultado del bloque -->
+      <section id="bloqueRes" class="glass rounded-2xl p-4 mb-4 hidden"></section>
+
+    </div><!-- /viewBloque -->
+
     <p class="text-center text-[10px] text-slate-600 mt-4" id="footer">AMBIENTE DE PRUEBAS · datos del Excel de liquidación</p>
   </main>
 
@@ -132,6 +189,25 @@
       .split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
     const enEmpresa = mae => !EMPRESAS.length || EMPRESAS.includes((mae.empresa||'').toUpperCase());
     const fmtHa = n => (Math.round(n*100)/100).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const fmtKg = n => Math.round(n).toLocaleString('es-CO');
+    // === modo bloque ===
+    const REC = {};            // RECETA -> {nombre, tipo, empresa, lineas:[{recurso,desc,um,dosis}]}
+    const MEZCLAS = {};        // EMP -> mezKey -> {label, num, tipos:{SOCA:rc, PLANTILLA:rc, '':rc}}
+    const FINCA_SUERTES = {};  // finca -> [suertes]  (solo empresas activas)
+    const esPlant = mae => (parseInt(mae.ncorte,10)||0) <= 1;
+    // estado de boleta 591 de una suerte en su corte vigente
+    function estadoSuerte(s){
+      const mae=MAE[s], ult=mae.ult;
+      const actual=(BOL[s]||[]).filter(x=> ult && x.fecha && x.fecha>=ult);
+      const retir=actual.reduce((a,x)=>a+x.area,0), neta=mae.area, saldo=neta-retir;
+      let clase='sin', txt='sin boleta';
+      if(actual.length){
+        if(retir>neta*1.02){ clase='exceso'; txt='exceso'; }
+        else if(retir>=neta*0.98){ clase='completa'; txt='ya tiene boleta'; }
+        else { clase='parcial'; txt='parcial · saldo '+fmtHa(saldo)+' ha'; }
+      }
+      return { retir, neta, saldo, tiene:actual.length>0, clase, txt };
+    }
 
     async function loadCSV(file){
       const r = await fetch(file + '?v=' + Date.now());
@@ -153,12 +229,32 @@
 
     async function init(){
       try{
-        const [m,b] = await Promise.all([loadCSV('maestro.csv'), loadCSV('boletas_591.csv')]);
-        // maestro: SUERTE0 AREA3 EDAD4 ULTCORTE9 NCORTE10 TECNICO18 EMPRESA20
+        const [m,b,rl] = await Promise.all([loadCSV('maestro.csv'), loadCSV('boletas_591.csv'), loadCSV('recetas_labores.csv')]);
+        // maestro: SUERTE0 FINCA2 AREA3 EDAD4 ULTCORTE9 NCORTE10 TECNICO18 EMPRESA20
         m.slice(1).forEach(c=>{
           if(!c[0]) return;
           MAE[c[0].trim()] = { area:num(c[3]), edad:c[4]||'', ult:parseFecha(c[9]||''),
-            ncorte:(c[10]||'').trim(), tecnico:(c[18]||'').trim(), empresa:(c[20]||'').trim() };
+            ncorte:(c[10]||'').trim(), tecnico:(c[18]||'').trim(), empresa:(c[20]||'').trim(),
+            finca:(c[2]||'').trim() };
+        });
+        // recetas 591: ACT0 RECETA3 NOMBRE4 RECURSO6 DESC7 UM8 DOSIS9 TIPO10 EMPRESA11
+        rl.slice(1).forEach(c=>{
+          if((c[0]||'').trim()!=='591') return;
+          const rc=(c[3]||'').trim(); if(!rc) return;
+          const R=REC[rc]=REC[rc]||{ nombre:(c[4]||'').trim(), tipo:(c[10]||'').trim().toUpperCase(), empresa:(c[11]||'').trim(), lineas:[] };
+          if((c[6]||'').trim()) R.lineas.push({ recurso:c[6].trim(), desc:(c[7]||'').trim(), um:(c[8]||'KG').trim(), dosis:num(c[9]) });
+        });
+        // mapa de mezclas por empresa / número / tipo de caña
+        Object.entries(REC).forEach(([rc,R])=>{
+          const emps = R.empresa ? R.empresa.split(',').map(x=>x.trim().toUpperCase()) : ['RIOP','CAST','CAUC'];
+          const mm = /MEZCLA(?:\s+ESPECIAL)?\s+0*(\d+)/i.exec(R.nombre);
+          const mezKey = mm ? ('M'+mm[1]) : 'BASE';
+          const n = mm ? parseInt(mm[1],10) : 0;
+          const label = mm ? ('Mezcla '+mm[1]) : 'Abono aporque (base)';
+          emps.forEach(e=>{
+            const E=(MEZCLAS[e]=MEZCLAS[e]||{})[mezKey] = (MEZCLAS[e]||{})[mezKey] || { label, num:n, tipos:{} };
+            E.tipos[R.tipo||''] = rc;
+          });
         });
         // boletas_591: SUERTE0 FECHA1 ORDEN2 BOLETA3 AREA4 KG5 CLASE6
         b.slice(1).forEach(c=>{
@@ -171,6 +267,11 @@
         dl.innerHTML = keys.map(k=>`<option value="${k}">`).join('');
         $('#loadState').textContent = `${keys.length} suertes · ${b.length-1} boletas`;
         $('#loadState').classList.replace('text-slate-500','text-emerald-400');
+        // fincas de las empresas activas
+        keys.forEach(s=>{ const f=MAE[s].finca||'(sin finca)'; (FINCA_SUERTES[f]=FINCA_SUERTES[f]||[]).push(s); });
+        $('#fFinca').innerHTML = '<option value="">Selecciona hacienda…</option>' +
+          Object.keys(FINCA_SUERTES).sort().map(f=>`<option value="${f}">${f||'(sin finca)'} (${FINCA_SUERTES[f].length})</option>`).join('');
+        poblarMezclas();
       }catch(e){
         $('#loadState').textContent = 'Error: ' + e.message;
         $('#loadState').classList.replace('text-slate-500','text-rose-400');
@@ -263,6 +364,127 @@
         btn.style.display = 'none';
       }
     }
+
+    // ===================== MODO BLOQUE =====================
+    function setTab(t){
+      const on='flex-1 rounded-xl px-4 py-2 bg-amber-500/20 text-amber-200', off='flex-1 rounded-xl px-4 py-2 text-slate-400';
+      $('#tabIndiv').className  = t==='ind'?on:off;
+      $('#tabBloque').className = t==='blq'?on:off;
+      $('#viewIndividual').classList.toggle('hidden', t!=='ind');
+      $('#viewBloque').classList.toggle('hidden', t!=='blq');
+    }
+
+    function poblarMezclas(){
+      const sel=$('#fMezcla'); sel.innerHTML='<option value="">Selecciona mezcla…</option>';
+      const emps = EMPRESAS.length?EMPRESAS:Object.keys(MEZCLAS);
+      const seen={};
+      emps.forEach(e=>Object.entries(MEZCLAS[e]||{}).forEach(([k,v])=>{ if(!seen[k]) seen[k]={num:v.num,label:v.label}; }));
+      Object.entries(seen).sort((a,b)=>(a[1].num||99)-(b[1].num||99)).forEach(([k,v])=>{
+        const o=document.createElement('option'); o.value=k; o.textContent=v.label; sel.appendChild(o);
+      });
+    }
+
+    function contarSel(){
+      const n=document.querySelectorAll('#bLista input:checked').length;
+      $('#bCount').textContent = n? `${n} suerte${n>1?'s':''} seleccionada${n>1?'s':''}` : 'Marca las suertes que llevan la misma mezcla.';
+    }
+
+    function renderSuertes(){
+      const f=$('#fFinca').value;
+      $('#bloqueRes').classList.add('hidden');
+      if(!f){ $('#bloqueSuertes').classList.add('hidden'); $('#bloqueMezcla').classList.add('hidden'); return; }
+      $('#bFincaName').textContent = '· '+(f||'(sin finca)');
+      const suertes=(FINCA_SUERTES[f]||[]).slice().sort();
+      const badge={ sin:'text-emerald-300 bg-emerald-500/10', parcial:'text-amber-300 bg-amber-500/10',
+                    completa:'text-rose-300 bg-rose-500/10', exceso:'text-rose-200 bg-rose-500/20' };
+      $('#bLista').innerHTML = suertes.map(s=>{
+        const mae=MAE[s], e=estadoSuerte(s), tipo=esPlant(mae)?'Plantilla':'Soca';
+        return `<label class="flex items-center gap-3 py-2 border-b border-white/5 last:border-0 cursor-pointer">
+          <input type="checkbox" class="chk" value="${s}">
+          <div class="flex-1 min-w-0">
+            <div class="text-sm text-slate-200 font-semibold">${s}
+              <span class="text-[11px] font-normal text-slate-500">· ${tipo} · corte ${mae.ncorte} · ${fmtHa(mae.area)} ha</span></div>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded-full shrink-0 ${badge[e.clase]}">${e.txt}</span>
+        </label>`;
+      }).join('');
+      $('#bloqueSuertes').classList.remove('hidden'); $('#bloqueMezcla').classList.remove('hidden');
+      contarSel();
+    }
+
+    function generarBloque(){
+      const sel=[...document.querySelectorAll('#bLista input:checked')].map(c=>c.value);
+      const mezKey=$('#fMezcla').value, msg=$('#bMsg');
+      msg.classList.add('hidden');
+      if(!sel.length){ msg.textContent='Marca al menos una suerte.'; msg.classList.remove('hidden'); return; }
+      if(!mezKey){ msg.textContent='Elige la mezcla a aplicar.'; msg.classList.remove('hidden'); return; }
+      const filas=[], totales={}, faltan=[]; let mezLabel='';
+      sel.forEach(s=>{
+        const mae=MAE[s], tipo=esPlant(mae)?'PLANTILLA':'SOCA', emp=(mae.empresa||'').toUpperCase();
+        const mez=(MEZCLAS[emp]||{})[mezKey];
+        if(mez) mezLabel=mez.label;
+        const rc = mez ? (mez.tipos[tipo] || mez.tipos['']) : null;
+        const R = rc ? REC[rc] : null;
+        if(!R){ faltan.push(`${s} (${tipo.toLowerCase()})`); return; }
+        const area=mae.area;
+        const mats=R.lineas.map(l=>{
+          const kg=l.dosis*area;
+          const t=totales[l.recurso]=totales[l.recurso]||{desc:l.desc, um:l.um, kg:0}; t.kg+=kg;
+          return {...l, kg};
+        });
+        filas.push({ s, area, tipo:tipo.toLowerCase(), rc, nombre:R.nombre, mats, est:estadoSuerte(s) });
+      });
+      renderBloqueRes(filas, totales, faltan, mezLabel||$('#fMezcla').selectedOptions[0].textContent);
+    }
+
+    function renderBloqueRes(filas, totales, faltan, mezLabel){
+      const res=$('#bloqueRes');
+      if(!filas.length){
+        res.innerHTML = `<p class="text-sm text-rose-300">No se generó ninguna boleta. Sin receta para: ${faltan.join(', ')||'—'}.</p>`;
+        res.classList.remove('hidden'); return;
+      }
+      const cards = filas.map(f=>{
+        const mats = f.mats.length
+          ? f.mats.map(m=>`<div class="flex justify-between text-[12px] py-0.5"><span class="text-slate-400">${m.desc}</span><span class="text-slate-200 shrink-0">${fmtKg(m.kg)} ${m.um} <span class="text-slate-500">(${m.dosis}/ha)</span></span></div>`).join('')
+          : '<div class="text-[12px] text-slate-500">Abono aporque base — sin mezcla fija.</div>';
+        const warn = f.est.tiene ? `<span class="text-[11px] text-amber-300 shrink-0">⚠ ${f.est.txt}</span>` : '';
+        return `<div class="py-2 border-b border-white/5 last:border-0">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-sm font-semibold text-white">${f.s}
+              <span class="text-[11px] font-normal text-slate-500">· ${f.tipo} · ${fmtHa(f.area)} ha · rec ${f.rc}</span></span>
+            ${warn}
+          </div>
+          <div class="mt-1 pl-1">${mats}</div>
+        </div>`;
+      }).join('');
+      const totLines = Object.entries(totales).map(([rc,t])=>
+        `<div class="flex justify-between text-sm py-0.5"><span class="text-slate-300">${t.desc||rc}</span><span class="text-white font-semibold">${fmtKg(t.kg)} ${t.um}</span></div>`).join('');
+      const areaTot = filas.reduce((a,f)=>a+f.area,0);
+      res.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white">Bloque · ${mezLabel} <span class="text-slate-400 font-normal">(${filas.length} suertes · ${fmtHa(areaTot)} ha)</span></h2>
+        </div>
+        <div class="mb-3">${cards}</div>
+        <div class="rounded-xl p-3" style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25)">
+          <div class="text-[11px] uppercase tracking-wide text-amber-300/90 mb-1">Total de insumo del bloque (sugerencia)</div>
+          ${totLines || '<div class="text-[12px] text-slate-400">Mezcla base sin materiales fijos.</div>'}
+        </div>
+        ${faltan.length?`<p class="text-[11px] text-rose-300 mt-2">Sin receta para: ${faltan.join(', ')}</p>`:''}`;
+      res.classList.remove('hidden');
+    }
+
+    $('#tabIndiv').addEventListener('click', ()=>setTab('ind'));
+    $('#tabBloque').addEventListener('click', ()=>setTab('blq'));
+    $('#fFinca').addEventListener('change', renderSuertes);
+    $('#bLista').addEventListener('change', contarSel);
+    $('#bSelAll').addEventListener('click', ()=>{
+      const boxes=[...document.querySelectorAll('#bLista input[type=checkbox]')];
+      const anyUn = boxes.some(b=>!b.checked);
+      boxes.forEach(b=>b.checked=anyUn);
+      $('#bSelAll').textContent = anyUn ? 'Quitar todas' : 'Marcar todas';
+      contarSel();
+    });
+    $('#bGenerar').addEventListener('click', generarBloque);
 
     $('#fSuerte').addEventListener('input', consultar);
     $('#histToggle').addEventListener('click', ()=>{
