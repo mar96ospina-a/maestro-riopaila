@@ -308,9 +308,10 @@
           const mm = /MEZCLA(?:\s+ESPECIAL)?\s+0*(\d+)/i.exec(R.nombre);
           const mezKey = mm ? ('M'+mm[1]) : 'BASE';
           const n = mm ? parseInt(mm[1],10) : 0;
-          // nombre real de la mezcla, sin el sufijo SOCAS/PLANTILLAS y en formato título
+          // nombre real de la mezcla (en mayúsculas como el sistema oficial), sin el
+          // sufijo SOCAS/PLANTILLAS porque la entrada está unificada (soca+plantilla)
           const nom = R.nombre.replace(/\s+(SOCAS?|PLANTILLAS?)\s*$/i,'').trim();
-          const label = mm ? nom.toLowerCase().replace(/\b\w/g, c=>c.toUpperCase()) : 'Abono aporque (base)';
+          const label = mm ? nom : 'ABONO APORQUE (base)';
           emps.forEach(e=>{
             const E=(MEZCLAS[e]=MEZCLAS[e]||{})[mezKey] = (MEZCLAS[e]||{})[mezKey] || { label, num:n, tipos:{} };
             E.tipos[R.tipo||''] = rc;
